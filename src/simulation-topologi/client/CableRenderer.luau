@@ -2,7 +2,7 @@
 -- Render visual cables (Beams) between connected devices
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local DeviceTypes = require(ReplicatedStorage.SimulationMikrotik.Shared.DeviceTypes)
+local DeviceTypes = require(ReplicatedStorage.SimulationTopologi.Shared.DeviceTypes)
 
 local CableRenderer = {}
 CableRenderer.cables = {} -- {connectionID: {beam: Beam, attachment0: Attachment, attachment1: Attachment}}

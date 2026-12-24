@@ -5,7 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local Remotes = require(ReplicatedStorage.SimulationMikrotik.Shared.NetworkRemotes)
+local Remotes = require(ReplicatedStorage.SimulationTopologi.Shared.NetworkRemotes)
 local UIHelper = require(script.Parent.UIHelper)
 
 -- Global CLI history storage (persists across panel opens/closes)

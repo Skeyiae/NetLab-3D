@@ -1,7 +1,7 @@
 -- init.server.luau
--- Server entry point for Simulation Mikrotik
+-- Server entry point for Simulation Topologi
 
-print("[Simulation Mikrotik] Server starting...")
+print("[Simulation Topologi] Server starting...")
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,9 +16,9 @@ local ConnectionManager = require(script.ConnectionManager)
 local NetworkSimulator = require(script.NetworkSimulator)
 local AmbientAudioManager = require(script.AmbientAudioManager)
 local BackgroundMusicManager = require(script.BackgroundMusicManager)
-local Remotes = require(ReplicatedStorage.SimulationMikrotik.Shared.NetworkRemotes)
+local Remotes = require(ReplicatedStorage.SimulationTopologi.Shared.NetworkRemotes)
 
-print("[Simulation Mikrotik] Modules loaded")
+print("[Simulation Topologi] Modules loaded")
 
 -- Initialize background music (loops continuously)
 BackgroundMusicManager:Init()
@@ -263,7 +263,7 @@ end)
 -- Welcome message
 Players.PlayerAdded:Connect(function(player)
 	task.wait(1)
-	print("[Server] Welcome", player.Name, "to Simulation Mikrotik!")
+	print("[Server] Welcome", player.Name, "to Simulation Topologi!")
 end)
 
-print("[Simulation Mikrotik] Server ready!")
+print("[Simulation Topologi] Server ready!")

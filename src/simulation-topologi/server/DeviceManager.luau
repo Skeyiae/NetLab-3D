@@ -2,7 +2,7 @@
 -- Manage device creation, deletion, and server-side state
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local DeviceTypes = require(ReplicatedStorage.SimulationMikrotik.Shared.DeviceTypes)
+local DeviceTypes = require(ReplicatedStorage.SimulationTopologi.Shared.DeviceTypes)
 
 local DeviceManager = {}
 DeviceManager.devices = {} -- {deviceID: deviceInstance}
@@ -18,8 +18,8 @@ local function GetModelsFolder()
 		ReplicatedStorage:FindFirstChild("DeviceModels"),
 		ReplicatedStorage:FindFirstChild("Models"),
 		ReplicatedStorage:FindFirstChild("Devices"),
-		ReplicatedStorage.SimulationMikrotik.Shared:FindFirstChild("DeviceModels"),
-		ReplicatedStorage.SimulationMikrotik.Shared:FindFirstChild("Models"),
+		ReplicatedStorage.SimulationTopologi.Shared:FindFirstChild("DeviceModels"),
+		ReplicatedStorage.SimulationTopologi.Shared:FindFirstChild("Models"),
 	}
 	
 	for _, path in ipairs(possiblePaths) do

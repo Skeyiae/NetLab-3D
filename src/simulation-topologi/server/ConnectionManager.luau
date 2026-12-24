@@ -3,7 +3,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
-local DeviceTypes = require(ReplicatedStorage.SimulationMikrotik.Shared.DeviceTypes)
+local DeviceTypes = require(ReplicatedStorage.SimulationTopologi.Shared.DeviceTypes)
 
 local ConnectionManager = {}
 ConnectionManager.connections = {} -- {connectionID: connectionData}

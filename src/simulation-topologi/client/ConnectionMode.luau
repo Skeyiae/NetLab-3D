@@ -5,8 +5,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
-local DeviceTypes = require(ReplicatedStorage.SimulationMikrotik.Shared.DeviceTypes)
-local Remotes = require(ReplicatedStorage.SimulationMikrotik.Shared.NetworkRemotes)
+local DeviceTypes = require(ReplicatedStorage.SimulationTopologi.Shared.DeviceTypes)
+local Remotes = require(ReplicatedStorage.SimulationTopologi.Shared.NetworkRemotes)
 
 local ConnectionMode = {}
 ConnectionMode.isActive = false

@@ -6,7 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 
-local DeviceTypes = require(ReplicatedStorage.SimulationMikrotik.Shared.DeviceTypes)
+local DeviceTypes = require(ReplicatedStorage.SimulationTopologi.Shared.DeviceTypes)
 local CliTerminal = require(script.Parent.CliTerminal)
 local CiscoCommandParser = require(script.Parent.CiscoCommandParser)
 local ConfigPanel_PC = require(script.Parent.ConfigPanel_PC)

@@ -1,7 +1,7 @@
 -- init.client.luau
--- Client entry point for Simulation Mikrotik
+-- Client entry point for Simulation Topologi
 
-print("[Simulation Mikrotik] Client starting...")
+print("[Simulation Topologi] Client starting...")
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,10 +18,10 @@ local ConfigPanel = require(script.ConfigPanel)
 local CableRenderer = require(script.CableRenderer)
 local ConnectionMode = require(script.ConnectionMode)
 -- local DebugConfigUI = require(script.DebugConfigUI) -- DISABLED: Using new per-device UI system
-local Remotes = require(ReplicatedStorage.SimulationMikrotik.Shared.NetworkRemotes)
-local DeviceTypes = require(ReplicatedStorage.SimulationMikrotik.Shared.DeviceTypes)
+local Remotes = require(ReplicatedStorage.SimulationTopologi.Shared.NetworkRemotes)
+local DeviceTypes = require(ReplicatedStorage.SimulationTopologi.Shared.DeviceTypes)
 
-print("[Simulation Mikrotik] Modules loaded")
+print("[Simulation Topologi] Modules loaded")
 
 -- Track current config panel
 local currentConfigPanel = nil
@@ -395,4 +395,4 @@ Remotes.PingResult.OnClientEvent:Connect(function(pingResult)
 	end
 end)
 
-print("[Simulation Mikrotik] Client ready!")
+print("[Simulation Topologi] Client ready!")
