@@ -1,0 +1,97 @@
+╔═══════════════════════════════════════════════════════════════╗
+║          NetLab3D - Quick Collaboration Reference             ║
+║                  (Folder Separation Strategy)                 ║
+╚═══════════════════════════════════════════════════════════════╝
+
+📁 WHO EDITS WHAT?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Developer A (KAMU):     src/simulation-topologi/   ✅ FULL CODE
+Developer B (Temanmu):  src/simulation-mikrotik/   🆕 EMPTY (start here)
+
+🚀 DAILY WORKFLOW
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. MORNING (Pull latest):
+   git pull origin main
+
+2. WORK (Edit your folder only):
+   - Edit files in YOUR module
+   - Save → Rojo auto-sync
+
+3. EVENING (Push changes):
+   git add src/simulation-topologi/    (or simulation-mikrotik)
+   git commit -m "feat: your changes"
+   git push origin main
+
+✅ RESULT: NO CONFLICTS! (Different folders = safe)
+
+⚠️ SHARED FILES (Coordinate first!)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- default.project.json
+- README.md
+- Root config files
+
+HOW TO COORDINATE:
+💬 "Aku mau edit default.project.json ya"
+✅ "OK go"
+📝 Edit + commit + push
+💬 "Selesai"
+
+📊 CONFLICT PROBABILITY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Different folders:   ✅ 0% conflict
+Shared files:        ⚠️ 5% conflict (with communication: 0%)
+Overall:             ✅ 95%+ conflict-free!
+
+🎯 KEY RULES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ DO:
+- Pull before starting work
+- Edit only YOUR folder
+- Commit often (every 30-60 min)
+- Communicate for shared files
+- Push directly to main
+
+❌ DON'T:
+- Edit teammate's folder without coordination
+- Edit shared files without asking
+- Work for days without pushing
+- Forget to pull before work
+
+🔧 MODULE PATHS (Updated!)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+OLD: ReplicatedStorage.Shared.XXX
+NEW: ReplicatedStorage.SimulationMikrotik.Shared.XXX
+     ReplicatedStorage.SimulationTopologi.Shared.XXX
+
+📖 FULL DOCUMENTATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Read these for details:
+1. COLLABORATION_SUMMARY.md   - Setup overview
+2. MODULE_SEPARATION_GUIDE.md - Detailed workflow
+3. GIT_WORKFLOW_GUIDE.md      - Git commands reference
+
+🆘 QUICK TROUBLESHOOTING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Problem: Rojo won't sync
+Fix:    Stop Rojo → START_ROJO.bat → Reconnect Studio
+
+Problem: Module not found
+Fix:    Check path uses SimulationMikrotik.Shared (not just Shared)
+
+Problem: Conflict in default.project.json
+Fix:    Open file → Merge both sections → Remove <<<>>> markers
+        git add default.project.json
+        git commit -m "merge: resolve config"
+
+🎉 ADVANTAGES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ Simple workflow (no branches needed)
+✅ Near-zero conflicts (different folders)
+✅ Fast development (push directly)
+✅ Clear ownership (each owns their module)
+✅ Parallel work (both work simultaneously)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            Ready to collaborate! 🚀
+            Questions? Check the .md guides!
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

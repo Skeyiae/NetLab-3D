@@ -1,0 +1,37 @@
+# Rojo/Roblox Studio Git Attributes
+# This ensures proper handling of Roblox-specific files
+
+# Luau/Lua files - treat as text, use LF line endings
+*.luau text eol=lf
+*.lua text eol=lf
+
+# Rojo project files - treat as text
+*.project.json text eol=lf
+
+# Model files - treat as binary (don't try to merge)
+*.rbxm binary
+*.rbxmx binary
+*.rbxl binary
+*.rbxlx binary
+
+# Roblox assets - treat as binary
+*.mesh binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.mp3 binary
+*.ogg binary
+*.wav binary
+
+# Documentation
+*.md text eol=lf
+*.txt text eol=lf
+
+# Scripts
+*.bat text eol=crlf
+*.sh text eol=lf
+
+# Prevent merge conflicts on lock files
+package-lock.json binary
+yarn.lock binary

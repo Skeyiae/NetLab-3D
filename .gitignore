@@ -1,0 +1,43 @@
+# Roblox Studio
+*.rbxl
+*.rbxlx
+# Note: .rbxm and .rbxmx in src/ folder might be needed for models
+# Comment out the lines below if you need to commit model files
+# *.rbxm
+# *.rbxmx
+
+# Rojo
+rojo.exe
+*.lock
+.rojo/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+
+# IDE
+.vscode/
+.idea/
+*.code-workspace
+*.sublime-*
+
+# Logs
+*.log
+
+# Temp
+temp/
+tmp/
+
+# Node modules (if using npm for tooling)
+node_modules/
+
+# Build output
+build/
+dist/
+
+# Environment files with secrets
+.env
+.env.local
