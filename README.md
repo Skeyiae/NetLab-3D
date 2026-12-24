@@ -6,33 +6,39 @@ Network simulation and topology visualization platform for Roblox.
 
 1. **Start Rojo server:**
    ```bash
-   START_ROJO.bat
+   start.bat
+   # Or: scripts\START_ROJO.bat
    ```
 
 2. **Open Roblox Studio** and connect to Rojo (localhost:34872)
 
 3. **Press F5** to test
 
-For detailed setup: See `QUICK_START.md`
+For detailed setup: See `docs/QUICK_START.md`
 
 ## 📁 Project Structure
 
 ```
 NetLab3D/
-├── src/
-│   ├── simulation-topologi/    # Network topology & visualization (Developer A)
-│   │   ├── client/             # Placement, UI, connections
-│   │   ├── server/             # Device management, simulation
-│   │   └── shared/             # Shared types & remotes
-│   │
-│   └── simulation-mikrotik/    # Mikrotik router simulation (Developer B)
-│       ├── client/             # CLI interface
-│       ├── server/             # Router logic
-│       └── shared/             # Shared types
+├── src/                        # Source code
+│   ├── simulation-topologi/    # Network topology (Developer A)
+│   └── simulation-mikrotik/    # Mikrotik simulation (Developer B)
 │
-├── default.project.json        # Rojo project config
-├── START_ROJO.bat             # Start Rojo server
-└── README.md                  # This file
+├── docs/                       # Documentation
+│   ├── QUICK_START.md         # Setup guide
+│   ├── COLLABORATION_SUMMARY.md
+│   └── ...
+│
+├── scripts/                    # Utility scripts
+│   └── START_ROJO.bat         # Rojo server launcher
+│
+├── assets/                     # Assets & resources
+│   ├── Rojo-7.8.1.rbxm        # Rojo plugin
+│   └── QUICK_COLLABORATION_REFERENCE.txt
+│
+├── default.project.json        # Rojo config
+├── start.bat                   # Quick start (shortcut)
+└── README.md                   # This file
 ```
 
 ## 👥 Collaboration
@@ -55,19 +61,19 @@ See `COLLABORATION_SUMMARY.md` for complete workflow.
 ## 📖 Documentation
 
 ### Setup & Usage:
-- `QUICK_START.md` - Setup guide
-- `TROUBLESHOOTING.md` - Common issues
+- `docs/QUICK_START.md` - Setup guide
+- `docs/TROUBLESHOOTING.md` - Common issues
 
 ### Collaboration:
-- `COLLABORATION_SUMMARY.md` - Team workflow overview
-- `MODULE_SEPARATION_GUIDE.md` - Detailed collaboration guide
-- `QUICK_COLLABORATION_REFERENCE.txt` - Quick cheat sheet
+- `docs/COLLABORATION_SUMMARY.md` - Team workflow overview
+- `docs/MODULE_SEPARATION_GUIDE.md` - Detailed collaboration guide
+- `assets/QUICK_COLLABORATION_REFERENCE.txt` - Quick cheat sheet
 
 ### Features:
-- `MODEL_SETUP_GUIDE.md` - Add device models
-- `ROUTER_SETUP_GUIDE.md` - Router configuration
-- `SWITCH_SETUP_GUIDE.md` - Switch configuration  
-- `PING_TEST_USAGE_GUIDE.md` - Network testing
+- `docs/MODEL_SETUP_GUIDE.md` - Add device models
+- `docs/ROUTER_SETUP_GUIDE.md` - Router configuration
+- `docs/SWITCH_SETUP_GUIDE.md` - Switch configuration  
+- `docs/PING_TEST_USAGE_GUIDE.md` - Network testing
 
 ## 🎮 Current Features (Simulation Topologi)
 
@@ -122,4 +128,4 @@ git push origin main
 
 ## 🆘 Support
 
-Check `TROUBLESHOOTING.md` or `COLLABORATION_SUMMARY.md` for help.
+Check `docs/TROUBLESHOOTING.md` or `docs/COLLABORATION_SUMMARY.md` for help.
