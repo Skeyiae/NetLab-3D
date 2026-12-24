@@ -9,7 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 -- Wait for shared modules
 repeat
 	task.wait()
-until ReplicatedStorage:FindFirstChild("Shared")
+until ReplicatedStorage:FindFirstChild("SimulationTopologi") and ReplicatedStorage.SimulationTopologi:FindFirstChild("Shared")
 
 local DeviceManager = require(script.DeviceManager)
 local ConnectionManager = require(script.ConnectionManager)
