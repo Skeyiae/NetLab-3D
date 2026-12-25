@@ -5,16 +5,16 @@ echo ========================================
 echo.
 echo Checking Rojo version...
 
-REM Check if local rojo.exe exists, if not use system rojo
-if exist rojo.exe (
-    echo [Using LOCAL rojo.exe]
-    .\rojo.exe --version
+REM Check if local rojo.exe exists in parent folder
+if exist "..\rojo.exe" (
+    echo [Using LOCAL rojo.exe from parent folder]
+    ..\rojo.exe --version
 ) else (
     echo [Using SYSTEM rojo]
     rojo --version
     echo.
     echo WARNING: No local rojo.exe found!
-    echo Run INSTALL_ROJO_LOCAL.bat to install Rojo 7.8.1 locally
+    echo Make sure rojo.exe (v7.8.1) is in NetLab3D root folder
     echo.
 )
 
@@ -33,8 +33,8 @@ echo ========================================
 echo.
 
 REM Use local rojo.exe if exists, otherwise use system rojo
-if exist rojo.exe (
-    .\rojo.exe serve
+if exist "..\rojo.exe" (
+    ..\rojo.exe serve
 ) else (
     rojo serve
 )

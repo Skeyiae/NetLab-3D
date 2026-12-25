@@ -6,19 +6,58 @@ print("[Simulation Topologi] Client starting...")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+print("[DEBUG] ReplicatedStorage children:")
+for _, child in ipairs(ReplicatedStorage:GetChildren()) do
+	print("  -", child.Name, "(" .. child.ClassName .. ")")
+	if child.Name == "SimulationTopologi" then
+		print("[DEBUG] SimulationTopologi found! Children:")
+		for _, subchild in ipairs(child:GetChildren()) do
+			print("    -", subchild.Name, "(" .. subchild.ClassName .. ")")
+			if subchild.Name == "Shared" then
+				print("[DEBUG] Shared folder found! Children:")
+				for _, module in ipairs(subchild:GetChildren()) do
+					print("      -", module.Name, "(" .. module.ClassName .. ")")
+				end
+			end
+		end
+	end
+end
+
 -- Wait for shared modules
+print("[DEBUG] Waiting for SimulationTopologi.Shared...")
+local waitCount = 0
 repeat
-	task.wait()
+	task.wait(0.1)
+	waitCount = waitCount + 1
+	if waitCount > 50 then
+		warn("[DEBUG] TIMEOUT! SimulationTopologi.Shared not found after 5 seconds!")
+		warn("[DEBUG] ReplicatedStorage has:", table.concat(table.create(#ReplicatedStorage:GetChildren(), function(c) return c.Name end), ", "))
+		break
+	end
 until ReplicatedStorage:FindFirstChild("SimulationTopologi") and ReplicatedStorage.SimulationTopologi:FindFirstChild("Shared")
 
+if ReplicatedStorage:FindFirstChild("SimulationTopologi") and ReplicatedStorage.SimulationTopologi:FindFirstChild("Shared") then
+	print("[DEBUG] ✓ SimulationTopologi.Shared found!")
+else
+	error("[DEBUG] ✗ SimulationTopologi.Shared NOT found - cannot continue!")
+end
+
+print("[DEBUG] Loading HotbarUI...")
 local HotbarUI = require(script.HotbarUI)
+print("[DEBUG] Loading PlacementSystem...")
 local PlacementSystem = require(script.PlacementSystem)
+print("[DEBUG] Loading DeviceRaycast...")
 local DeviceRaycast = require(script.DeviceRaycast)
+print("[DEBUG] Loading ConfigPanel...")
 local ConfigPanel = require(script.ConfigPanel)
+print("[DEBUG] Loading CableRenderer...")
 local CableRenderer = require(script.CableRenderer)
+print("[DEBUG] Loading ConnectionMode...")
 local ConnectionMode = require(script.ConnectionMode)
 -- local DebugConfigUI = require(script.DebugConfigUI) -- DISABLED: Using new per-device UI system
+print("[DEBUG] Loading NetworkRemotes...")
 local Remotes = require(ReplicatedStorage.SimulationTopologi.Shared.NetworkRemotes)
+print("[DEBUG] Loading DeviceTypes...")
 local DeviceTypes = require(ReplicatedStorage.SimulationTopologi.Shared.DeviceTypes)
 
 print("[Simulation Topologi] Modules loaded")

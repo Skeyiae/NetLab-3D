@@ -6,16 +6,52 @@ print("[Simulation Topologi] Server starting...")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+print("[DEBUG SERVER] ReplicatedStorage children:")
+for _, child in ipairs(ReplicatedStorage:GetChildren()) do
+	print("  -", child.Name, "(" .. child.ClassName .. ")")
+	if child.Name == "SimulationTopologi" then
+		print("[DEBUG SERVER] SimulationTopologi found! Children:")
+		for _, subchild in ipairs(child:GetChildren()) do
+			print("    -", subchild.Name, "(" .. subchild.ClassName .. ")")
+			if subchild.Name == "Shared" then
+				print("[DEBUG SERVER] Shared folder found! Children:")
+				for _, module in ipairs(subchild:GetChildren()) do
+					print("      -", module.Name, "(" .. module.ClassName .. ")")
+				end
+			end
+		end
+	end
+end
+
 -- Wait for shared modules
+print("[DEBUG SERVER] Waiting for SimulationTopologi.Shared...")
+local waitCount = 0
 repeat
-	task.wait()
+	task.wait(0.1)
+	waitCount = waitCount + 1
+	if waitCount > 50 then
+		warn("[DEBUG SERVER] TIMEOUT! SimulationTopologi.Shared not found after 5 seconds!")
+		break
+	end
 until ReplicatedStorage:FindFirstChild("SimulationTopologi") and ReplicatedStorage.SimulationTopologi:FindFirstChild("Shared")
 
+if ReplicatedStorage:FindFirstChild("SimulationTopologi") and ReplicatedStorage.SimulationTopologi:FindFirstChild("Shared") then
+	print("[DEBUG SERVER] ✓ SimulationTopologi.Shared found!")
+else
+	error("[DEBUG SERVER] ✗ SimulationTopologi.Shared NOT found - cannot continue!")
+end
+
+print("[DEBUG SERVER] Loading DeviceManager...")
 local DeviceManager = require(script.DeviceManager)
+print("[DEBUG SERVER] Loading ConnectionManager...")
 local ConnectionManager = require(script.ConnectionManager)
+print("[DEBUG SERVER] Loading NetworkSimulator...")
 local NetworkSimulator = require(script.NetworkSimulator)
+print("[DEBUG SERVER] Loading AmbientAudioManager...")
 local AmbientAudioManager = require(script.AmbientAudioManager)
+print("[DEBUG SERVER] Loading BackgroundMusicManager...")
 local BackgroundMusicManager = require(script.BackgroundMusicManager)
+print("[DEBUG SERVER] Loading NetworkRemotes...")
 local Remotes = require(ReplicatedStorage.SimulationTopologi.Shared.NetworkRemotes)
 
 print("[Simulation Topologi] Modules loaded")
