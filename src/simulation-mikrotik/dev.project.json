@@ -1,0 +1,19 @@
+{
+  "name": "NetLab Mikrotik (dev)",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "SimulationMikrotik": { "$className": "Folder", "Shared": { "$path": "shared" } }
+    },
+    "ServerScriptService": { "SimulationMikrotik": { "$path": "server" } },
+    "StarterPlayer": {
+      "StarterPlayerScripts": { "SimulationMikrotik": { "$path": "client" } }
+    },
+    "Workspace": {
+      "Baseplate": {
+        "$className": "Part",
+        "$properties": { "Anchored": true, "Size": [512, 20, 512], "Position": [0, -10, 0] }
+      }
+    }
+  }
+}
