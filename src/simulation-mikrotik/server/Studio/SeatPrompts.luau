@@ -125,14 +125,15 @@ local function release(player: Player, moveCharacter: boolean, send: boolean)
 end
 
 local function sit(player: Player, seatNumber: number, rateAlreadyTaken: boolean?): Result
+	local currentSeatNumber = playerSeat[player.UserId]
+	if currentSeatNumber then
+		return { ok = false, error = "Kamu sudah duduk", seated = true, seatNumber = currentSeatNumber }
+	end
 	if not rateAlreadyTaken and not takeRate(player) then
 		return { ok = false, error = "Tunggu sebentar sebelum mencoba lagi", seated = false }
 	end
 	if typeof(seatNumber) ~= "number" or seatNumber % 1 ~= 0 or seatNumber < 1 or seatNumber > 40 then
 		return { ok = false, error = "Nomor kursi tidak valid", seated = false }
-	end
-	if playerSeat[player.UserId] then
-		return { ok = false, error = "Kamu sudah duduk", seated = true, seatNumber = playerSeat[player.UserId] }
 	end
 	local seat = findSeat(seatNumber)
 	if not seat or occupancy[seatNumber] or seat.Occupant then
@@ -256,11 +257,12 @@ function SeatPrompts.start(): ()
 					end
 				end)
 				prompt.Triggered:Connect(function(player: Player)
+					if playerSeat[player.UserId] then return end
 					local ok, result = pcall(sit, player, number)
 					if not ok then
 						warn("[NetLab] Sit prompt handler failed")
 						fire(player, { seated = false, error = "Terjadi kesalahan" })
-					elseif not result.ok then
+					elseif not result.ok and not result.seated then
 						fire(player, { seated = result.seated, seatNumber = result.seatNumber, error = result.error })
 					end
 				end)

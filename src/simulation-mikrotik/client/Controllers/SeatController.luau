@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local Workspace = game:GetService("Workspace")
 local NetBridge = require(script.Parent.Parent.Net.NetBridge)
 local Toast = require(script.Parent.Toast)
@@ -15,24 +16,47 @@ local currentSeat: number? = nil
 local desktopController: DesktopApi? = nil
 local guideController: GuideApi? = nil
 local controls: any = nil
+local controlsLoading = false
+local controlsEnabled = true
 local hiddenParts: { [BasePart]: number } = {}
 local stateChanged = Instance.new("BindableEvent")
 local transitionToken = 0
+local cameraTweenConnection: RBXScriptConnection? = nil
+local promptsPreviouslyEnabled = true
+local promptsSuppressed = false
 
 local function setControls(enabled: boolean)
-	if not controls then
-		local ok, module = pcall(function()
-			return require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule"))
-		end)
-		if ok and module then
-			local controlsOk, result = pcall(function() return module:GetControls() end)
-			if controlsOk then controls = result end
-		end
-	end
+	controlsEnabled = enabled
 	if controls then
 		pcall(function()
 			if enabled then controls:Enable() else controls:Disable() end
 		end)
+		return
+	end
+	if enabled or controlsLoading then return end
+	local playerScripts = player:FindFirstChild("PlayerScripts")
+	local playerModule = playerScripts and playerScripts:FindFirstChild("PlayerModule")
+	if not playerModule or not playerModule:IsA("ModuleScript") then return end
+	controlsLoading = true
+	task.spawn(function()
+		local ok, module = pcall(require, playerModule)
+		if ok and module then
+			local controlsOk, result = pcall(function() return module:GetControls() end)
+			if controlsOk and result then
+				controls = result
+				pcall(function()
+					if controlsEnabled then controls:Enable() else controls:Disable() end
+				end)
+			end
+		end
+		controlsLoading = false
+	end)
+end
+
+local function cancelCameraTween()
+	if cameraTweenConnection then
+		cameraTweenConnection:Disconnect()
+		cameraTweenConnection = nil
 	end
 end
 
@@ -77,22 +101,30 @@ local function waitForCameraPoint(number: number, token: number): BasePart?
 end
 
 local function tweenCamera(target: CFrame, token: number, done: (() -> ())?)
+	cancelCameraTween()
 	local camera = Workspace.CurrentCamera
-	if not camera then return end
+	if not camera then
+		if done then done() end
+		return
+	end
 	camera.CameraType = Enum.CameraType.Scriptable
 	local origin = camera.CFrame
 	local started = os.clock()
-	while os.clock() - started < 0.4 do
-		if transitionToken ~= token then return end
+	cameraTweenConnection = RunService.RenderStepped:Connect(function()
+		if transitionToken ~= token or Workspace.CurrentCamera ~= camera then
+			cancelCameraTween()
+			if transitionToken == token and done then done() end
+			return
+		end
 		local alpha = math.clamp((os.clock() - started) / 0.4, 0, 1)
 		local smooth = alpha * alpha * (3 - 2 * alpha)
 		camera.CFrame = origin:Lerp(target, smooth)
-		RunService.RenderStepped:Wait()
-	end
-	if transitionToken == token then
-		camera.CFrame = target
-		if done then done() end
-	end
+		if alpha >= 1 then
+			camera.CFrame = target
+			cancelCameraTween()
+			if done then done() end
+		end
+	end)
 end
 
 local function notify()
@@ -104,11 +136,17 @@ local function onSeated(number: number)
 		return
 	end
 	transitionToken += 1
+	cancelCameraTween()
 	local token = transitionToken
 	seated = true
 	currentSeat = number
 	hideCharacter(player.Character)
 	setControls(false)
+	if not promptsSuppressed then
+		promptsPreviouslyEnabled = ProximityPromptService.Enabled
+		promptsSuppressed = true
+	end
+	ProximityPromptService.Enabled = false
 	if desktopController then desktopController.setSeated(true, number) end
 	if guideController then
 		guideController.forceClose()
@@ -132,6 +170,7 @@ end
 local function onStanding()
 	if not seated then return end
 	transitionToken += 1
+	cancelCameraTween()
 	local token = transitionToken
 	seated = false
 	currentSeat = nil
@@ -150,12 +189,16 @@ local function onStanding()
 				camera.CameraType = Enum.CameraType.Custom
 			end
 			setControls(true)
+			ProximityPromptService.Enabled = promptsPreviouslyEnabled
+			promptsSuppressed = false
 			restoreCharacter()
 		end)
 	else
 		local camera = Workspace.CurrentCamera
 		if camera then camera.CameraType = Enum.CameraType.Custom end
 		setControls(true)
+		ProximityPromptService.Enabled = promptsPreviouslyEnabled
+		promptsSuppressed = false
 		restoreCharacter()
 	end
 end
