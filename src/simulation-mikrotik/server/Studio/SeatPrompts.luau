@@ -217,32 +217,30 @@ function SeatPrompts.start(): ()
 		remote.Parent = remotes
 	end
 	local seatRemote = remote :: RemoteFunction
-	if seatRemote.OnServerInvoke == nil then
-		seatRemote.OnServerInvoke = function(player: Player, payload: any): Result
-			if not takeRate(player) then
-				return { ok = false, error = "Tunggu sebentar sebelum mencoba lagi", seated = playerSeat[player.UserId] ~= nil }
-			end
-			local ok, result = pcall(function(): Result
-				if typeof(payload) ~= "table" or typeof(payload.action) ~= "string" then
-					return { ok = false, error = "Permintaan tidak valid", seated = playerSeat[player.UserId] ~= nil }
-				end
-				if payload.action == "sit" then
-					return sit(player, payload.seatNumber, true)
-				elseif payload.action == "stand" then
-					if not playerSeat[player.UserId] then
-						return { ok = false, error = "Kamu tidak sedang duduk", seated = false }
-					end
-					release(player, true, true)
-					return { ok = true, seated = false }
-				end
-				return { ok = false, error = "Aksi tidak dikenal", seated = playerSeat[player.UserId] ~= nil }
-			end)
-			if not ok then
-				warn("[NetLab] StudioSeat handler failed")
-				return { ok = false, error = "Terjadi kesalahan", seated = playerSeat[player.UserId] ~= nil }
-			end
-			return result
+	seatRemote.OnServerInvoke = function(player: Player, payload: any): Result
+		if not takeRate(player) then
+			return { ok = false, error = "Tunggu sebentar sebelum mencoba lagi", seated = playerSeat[player.UserId] ~= nil }
 		end
+		local ok, result = pcall(function(): Result
+			if typeof(payload) ~= "table" or typeof(payload.action) ~= "string" then
+				return { ok = false, error = "Permintaan tidak valid", seated = playerSeat[player.UserId] ~= nil }
+			end
+			if payload.action == "sit" then
+				return sit(player, payload.seatNumber, true)
+			elseif payload.action == "stand" then
+				if not playerSeat[player.UserId] then
+					return { ok = false, error = "Kamu tidak sedang duduk", seated = false }
+				end
+				release(player, true, true)
+				return { ok = true, seated = false }
+			end
+			return { ok = false, error = "Aksi tidak dikenal", seated = playerSeat[player.UserId] ~= nil }
+		end)
+		if not ok then
+			warn("[NetLab] StudioSeat handler failed")
+			return { ok = false, error = "Terjadi kesalahan", seated = playerSeat[player.UserId] ~= nil }
+		end
+		return result
 	end
 	local classroom = workspace:FindFirstChild("NetLabClassroom")
 	local workstations = classroom and classroom:FindFirstChild("Workstations")
