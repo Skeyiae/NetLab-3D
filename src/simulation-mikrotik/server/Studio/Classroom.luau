@@ -148,10 +148,10 @@ local function prepareExistingChairs(root: Instance)
 		return
 	end
 	orderChairModels(models)
-	for number = 1, math.min(40, #models) do
+	for number = 1, #models do
 		prepareExistingChair(models[number], number)
 	end
-	if #models < 40 then warn(string.format("[NetLab] Hanya ditemukan %d model Kursi", #models)) end
+	if #models < 42 then warn(string.format("[NetLab] Hanya ditemukan %d model Kursi", #models)) end
 end
 
 local function surfaceText(part: BasePart, text: string, color: Color3, background: Color3)

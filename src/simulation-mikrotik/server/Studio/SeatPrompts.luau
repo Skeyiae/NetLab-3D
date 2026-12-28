@@ -145,11 +145,14 @@ local function sit(player: Player, seatNumber: number, rateAlreadyTaken: boolean
 	if not rateAlreadyTaken and not takeRate(player) then
 		return { ok = false, error = "Tunggu sebentar sebelum mencoba lagi", seated = false }
 	end
-	if typeof(seatNumber) ~= "number" or seatNumber % 1 ~= 0 or seatNumber < 1 or seatNumber > 40 then
+	if typeof(seatNumber) ~= "number" or seatNumber % 1 ~= 0 or seatNumber < 1 then
 		return { ok = false, error = "Nomor kursi tidak valid", seated = false }
 	end
 	local seat = findSeat(seatNumber)
-	if not seat or occupancy[seatNumber] or seat.Occupant then
+	if not seat then
+		return { ok = false, error = "Nomor kursi tidak valid", seated = false }
+	end
+	if occupancy[seatNumber] or seat.Occupant then
 		return { ok = false, error = "Kursi sedang dipakai", seated = false }
 	end
 	local character = player.Character
@@ -243,7 +246,7 @@ function SeatPrompts.start(): ()
 			local seat = instance
 			local prompt = seat:FindFirstChild("SitPrompt")
 			local number = seat:GetAttribute("SeatNumber")
-			if prompt and prompt:IsA("ProximityPrompt") and typeof(number) == "number" and number % 1 == 0 and number >= 1 and number <= 40 then
+			if prompt and prompt:IsA("ProximityPrompt") and typeof(number) == "number" and number % 1 == 0 and number >= 1 and findSeat(number) == seat then
 				seat:GetPropertyChangedSignal("Occupant"):Connect(function()
 					if occupancy[number] == nil then prompt.Enabled = seat.Occupant == nil end
 				end)
