@@ -22,6 +22,9 @@ if not remoteFolder then
 	remoteFolder.Parent = projectFolder
 end
 
+local StudioRuntime = require(script.Studio.StudioRuntime)
+StudioRuntime.start()
+
 local SeatService = require(script.Services.SeatService)
 local SessionService = require(script.Services.SessionService)
 local ClassService = require(script.Services.ClassService)
@@ -101,8 +104,5 @@ Players.PlayerRemoving:Connect(function(player: Player)
 for _, player in Players:GetPlayers() do
 	registerPlayer(player)
 end
-
-local StudioRuntime = require(script.Studio.StudioRuntime)
-StudioRuntime.start()
 
 print("[NetLab] server started")
