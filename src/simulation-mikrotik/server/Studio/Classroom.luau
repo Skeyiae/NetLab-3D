@@ -25,6 +25,134 @@ local function makePart(parent: Instance, name: string, size: Vector3, cf: CFram
 	return part
 end
 
+local function findChairMesh(model: Model): BasePart?
+	local mesh = model:FindFirstChild("Kursi", true)
+	if mesh and mesh:IsA("BasePart") then return mesh end
+	return nil
+end
+
+local function collectChairModels(container: Instance): { Model }
+	local models: { Model } = {}
+	for _, descendant in container:GetDescendants() do
+		if descendant:IsA("Model") and descendant.Name == "Kursi" and findChairMesh(descendant) then
+			table.insert(models, descendant)
+		end
+	end
+	return models
+end
+
+local function chairPosition(model: Model): Vector3
+	local mesh = findChairMesh(model)
+	return if mesh then mesh.Position else model:GetPivot().Position
+end
+
+local function orderChairModels(models: { Model }): { Model }
+	local forward = Vector3.zero
+	for _, model in models do
+		local mesh = findChairMesh(model)
+		if mesh then forward += Vector3.new(mesh.CFrame.LookVector.X, 0, mesh.CFrame.LookVector.Z) end
+	end
+	if forward.Magnitude < 0.01 then forward = Vector3.new(0, 0, -1) end
+	forward = forward.Unit
+	local right = forward:Cross(Vector3.yAxis).Unit
+	table.sort(models, function(a: Model, b: Model): boolean
+		return chairPosition(a):Dot(forward) > chairPosition(b):Dot(forward)
+	end)
+	for rowStart = 1, #models, 8 do
+		local rowEnd = math.min(rowStart + 7, #models)
+		local row: { Model } = {}
+		for index = rowStart, rowEnd do table.insert(row, models[index]) end
+		table.sort(row, function(a: Model, b: Model): boolean
+			return chairPosition(a):Dot(right) < chairPosition(b):Dot(right)
+		end)
+		for index, model in row do models[rowStart + index - 1] = model end
+	end
+	return models
+end
+
+local function ensurePoint(model: Model, name: string, cf: CFrame): BasePart
+	local existing = model:FindFirstChild(name)
+	local point = if existing and existing:IsA("BasePart") then existing else Instance.new("Part")
+	point.Name = name
+	point.Size = Vector3.new(0.2, 0.2, 0.2)
+	point.CFrame = cf
+	point.Anchored = true
+	point.Transparency = 1
+	point.CanCollide = false
+	point.CanTouch = false
+	point.CanQuery = false
+	point.Parent = model
+	return point
+end
+
+local function prepareExistingChair(model: Model, number: number)
+	local mesh = findChairMesh(model)
+	if not mesh then return end
+	local boundsFrame, boundsSize = model:GetBoundingBox()
+	local seat = model:FindFirstChild("Chair")
+	if seat and not seat:IsA("Seat") then
+		warn("[NetLab] Kursi existing memiliki child Chair yang bukan Seat")
+		return
+	end
+	if not seat then
+		seat = Instance.new("Seat")
+		seat.Name = "Chair"
+		seat.Parent = model
+	end
+	local chairSeat = seat :: Seat
+	chairSeat.Size = Vector3.new(math.clamp(mesh.Size.X * 0.55, 1.4, 2.4), 0.4, math.clamp(mesh.Size.Z * 0.55, 1.3, 2.2))
+	local facing = Vector3.new(mesh.CFrame.LookVector.X, 0, mesh.CFrame.LookVector.Z)
+	if facing.Magnitude < 0.01 then facing = Vector3.new(0, 0, -1) end
+	facing = facing.Unit
+	local surfaceY = boundsFrame.Position.Y - boundsSize.Y * 0.1
+	local seatPosition = Vector3.new(boundsFrame.Position.X, surfaceY - chairSeat.Size.Y * 0.5, boundsFrame.Position.Z)
+	chairSeat.CFrame = CFrame.lookAt(seatPosition, seatPosition + facing, Vector3.yAxis)
+	chairSeat.Anchored = true
+	chairSeat.CanCollide = false
+	chairSeat.CanTouch = false
+	chairSeat.Transparency = 1
+	chairSeat:SetAttribute("SeatNumber", number)
+	model:SetAttribute("SeatNumber", number)
+	local prompt = chairSeat:FindFirstChild("SitPrompt")
+	if not prompt then
+		prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "SitPrompt"
+		prompt.Parent = chairSeat
+	end
+	if prompt:IsA("ProximityPrompt") then
+		prompt.ActionText = "Duduk"
+		prompt.ObjectText = string.format("Kursi %02d", number)
+		prompt.HoldDuration = 0
+		prompt.MaxActivationDistance = 8
+		prompt.RequiresLineOfSight = false
+		prompt.KeyboardKeyCode = Enum.KeyCode.E
+		prompt.Enabled = chairSeat.Occupant == nil
+	end
+	local cameraPosition = seatPosition + Vector3.yAxis * 2.5
+	ensurePoint(model, "CameraPoint", CFrame.lookAt(cameraPosition, cameraPosition + facing * 10, Vector3.yAxis))
+	local standPosition = seatPosition + chairSeat.CFrame.RightVector * 2.2
+	ensurePoint(model, "StandPoint", CFrame.lookAt(standPosition, standPosition + facing, Vector3.yAxis))
+end
+
+local function prepareExistingChairs(root: Instance)
+	local primary = root:FindFirstChild("Kursi")
+	local models = if primary then collectChairModels(primary) else {}
+	if #models == 0 then
+		local class = root:FindFirstChild("Kelas1")
+		local fallback = class and class:FindFirstChild("Kursi1")
+		models = if fallback then collectChairModels(fallback) else {}
+	end
+	if #models == 0 then
+		warn("[NetLab] ModelMikrotik ditemukan tetapi model Kursi tidak tersedia")
+		return
+	end
+	orderChairModels(models)
+	for number = 1, math.min(40, #models) do
+		prepareExistingChair(models[number], number)
+	end
+	if #models < 40 then warn(string.format("[NetLab] Hanya ditemukan %d model Kursi", #models)) end
+end
+
 local function surfaceText(part: BasePart, text: string, color: Color3, background: Color3)
 	local surface = Instance.new("SurfaceGui")
 	surface.Name = "Display"
@@ -129,7 +257,13 @@ local function buildRoom(root: Folder)
 	light.Parent = lightPart
 end
 
-function Classroom.build(): Folder
+
+function Classroom.build(): Instance
+	local existingModel = workspace:FindFirstChild("ModelMikrotik")
+	if existingModel then
+		prepareExistingChairs(existingModel)
+		return existingModel
+	end
 	local previous = workspace:FindFirstChild("NetLabClassroom")
 	if previous then
 		previous:Destroy()

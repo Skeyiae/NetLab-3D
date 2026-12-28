@@ -78,6 +78,15 @@ local function restoreCharacter()
 end
 
 local function findCameraPoint(number: number): BasePart?
+	local existing = Workspace:FindFirstChild("ModelMikrotik")
+	if existing then
+		for _, descendant in existing:GetDescendants() do
+			if descendant:IsA("Model") and descendant:GetAttribute("SeatNumber") == number then
+				local point = descendant:FindFirstChild("CameraPoint")
+				if point and point:IsA("BasePart") then return point end
+			end
+		end
+	end
 	local classroom = Workspace:FindFirstChild("NetLabClassroom")
 	local workstations = classroom and classroom:FindFirstChild("Workstations")
 	local workstation = workstations and workstations:FindFirstChild(string.format("Workstation_%02d", number))

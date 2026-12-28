@@ -45,21 +45,34 @@ local function fire(player: Player, payload: { seated: boolean, seatNumber: numb
 	end
 end
 
+local findSeat: (number) -> Seat?
+
 local function setPrompt(seatNumber: number, enabled: boolean)
-	local classroom = workspace:FindFirstChild("NetLabClassroom")
-	local workstations = classroom and classroom:FindFirstChild("Workstations")
-	local model = workstations and workstations:FindFirstChild(string.format("Workstation_%02d", seatNumber))
-	local seat = model and model:FindFirstChild("Chair")
+	local seat = findSeat(seatNumber)
 	local prompt = seat and seat:FindFirstChild("SitPrompt")
 	if prompt and prompt:IsA("ProximityPrompt") then
-		prompt.Enabled = enabled
+		prompt.Enabled = enabled and seat ~= nil and seat.Occupant == nil
 	end
 end
 
-local function findSeat(seatNumber: number): Seat?
+local function findSeatModel(seatNumber: number): Model?
+	local existing = workspace:FindFirstChild("ModelMikrotik")
+	if existing then
+		for _, descendant in existing:GetDescendants() do
+			if descendant:IsA("Model") and descendant:GetAttribute("SeatNumber") == seatNumber then
+				return descendant
+			end
+		end
+	end
 	local classroom = workspace:FindFirstChild("NetLabClassroom")
 	local workstations = classroom and classroom:FindFirstChild("Workstations")
 	local model = workstations and workstations:FindFirstChild(string.format("Workstation_%02d", seatNumber))
+	if model and model:IsA("Model") then return model end
+	return nil
+end
+
+findSeat = function(seatNumber: number): Seat?
+	local model = findSeatModel(seatNumber)
 	local seat = model and model:FindFirstChild("Chair")
 	if seat and seat:IsA("Seat") and seat:GetAttribute("SeatNumber") == seatNumber then
 		return seat
@@ -158,20 +171,13 @@ local function sit(player: Player, seatNumber: number, rateAlreadyTaken: boolean
 		useJumpPower = humanoid.UseJumpPower,
 	}
 	local success = pcall(function()
-		character:PivotTo(seat.CFrame + Vector3.new(0, 2.5, 0))
 		seat:Sit(humanoid)
 	end)
-	if not success or seat.Occupant ~= humanoid then
-		local fallback = pcall(function()
-			character:PivotTo(seat.CFrame + Vector3.new(0, 2.5, 0))
-			humanoid.Sit = true
-		end)
-		if not fallback then
-			release(player, false, false)
-			local failure = "Tidak bisa duduk di kursi"
-			fire(player, { seated = false, error = failure })
-			return { ok = false, error = failure, seated = false }
-		end
+	if not success or seat.Occupant ~= humanoid or not humanoid.Sit then
+		release(player, false, false)
+		local failure = "Tidak bisa duduk di kursi"
+		fire(player, { seated = false, error = failure })
+		return { ok = false, error = failure, seated = false }
 	end
 	humanoid.WalkSpeed = 0
 	humanoid.JumpPower = 0
@@ -186,17 +192,6 @@ local function sit(player: Player, seatNumber: number, rateAlreadyTaken: boolean
 	end)
 	fire(player, { seated = true, seatNumber = seatNumber })
 	return { ok = true, seated = true, seatNumber = seatNumber }
-end
-
-local function stand(player: Player): Result
-	if not takeRate(player) then
-		return { ok = false, error = "Tunggu sebentar sebelum mencoba lagi", seated = playerSeat[player.UserId] ~= nil }
-	end
-	if not playerSeat[player.UserId] then
-		return { ok = false, error = "Kamu tidak sedang duduk", seated = false }
-	end
-	release(player, true, true)
-	return { ok = true, seated = false }
 end
 
 function SeatPrompts.start(): ()
@@ -243,18 +238,14 @@ function SeatPrompts.start(): ()
 		end
 		return result
 	end
-	local classroom = workspace:FindFirstChild("NetLabClassroom")
-	local workstations = classroom and classroom:FindFirstChild("Workstations")
-	if workstations then
-		for _, model in workstations:GetChildren() do
-			local seat = model:FindFirstChild("Chair")
-			local prompt = seat and seat:FindFirstChild("SitPrompt")
-			local number = model:GetAttribute("SeatNumber")
-			if seat and seat:IsA("Seat") and prompt and prompt:IsA("ProximityPrompt") and typeof(number) == "number" then
+	for _, instance in workspace:GetDescendants() do
+		if instance:IsA("Seat") then
+			local seat = instance
+			local prompt = seat:FindFirstChild("SitPrompt")
+			local number = seat:GetAttribute("SeatNumber")
+			if prompt and prompt:IsA("ProximityPrompt") and typeof(number) == "number" and number % 1 == 0 and number >= 1 and number <= 40 then
 				seat:GetPropertyChangedSignal("Occupant"):Connect(function()
-					if occupancy[number] == nil then
-						prompt.Enabled = seat.Occupant == nil
-					end
+					if occupancy[number] == nil then prompt.Enabled = seat.Occupant == nil end
 				end)
 				prompt.Triggered:Connect(function(player: Player)
 					if playerSeat[player.UserId] then return end
