@@ -150,38 +150,54 @@ local function handleLogin(session: any, hostId: string, via: string, user: stri
 	return true, "Login berhasil", nil
 end
 
-local function validPort(world: any, port: string): boolean
+local function canonicalPort(world: any, port: string): string?
 	local deviceId, portName = string.match(port, "^([^:]+):(.+)$")
 	if not deviceId or not portName then
-		return false
+		return nil
 	end
-	local host = world.hosts[deviceId]
-	if host then
-		return portName == "eth0"
+	if world.hosts[deviceId] and portName == "eth0" then
+		return port
 	end
 	local router = world.routers[deviceId]
 	if router then
-		return World.interfaceByName(router, portName) ~= nil
+		if router.interfaces[portName] then
+			return `{deviceId}:{portName}`
+		end
+		local interfaces: { [string]: any } = router.interfaces
+		for stablePort, interfaceData in pairs(interfaces) do
+			if interfaceData.name == portName then
+				return `{deviceId}:{stablePort}`
+			end
+		end
 	end
-	return deviceId == "labgw" and portName == "ether0"
+	if deviceId == "labgw" and portName == "ether0" then
+		return port
+	end
+	return nil
 end
 
 local function handleCable(session: any, op: string, a: string, b: string): (boolean, string?, string?)
-	local cables = session.world.cables
-	if not validPort(session.world, a) or not validPort(session.world, b) or a == b then
+	local firstPort = canonicalPort(session.world, a)
+	local secondPort = canonicalPort(session.world, b)
+	if not firstPort or not secondPort or firstPort == secondPort then
 		return false, nil, "Port kabel tidak valid untuk topologi ini"
 	end
+	local cables = session.world.cables
 	if op == "connect" then
 		for _, cable in cables do
-			if cable.a == a or cable.b == a or cable.a == b or cable.b == b then
+			local cableA = canonicalPort(session.world, cable.a) or cable.a
+			local cableB = canonicalPort(session.world, cable.b) or cable.b
+			if cableA == firstPort or cableB == firstPort or cableA == secondPort or cableB == secondPort then
 				return false, nil, "Port sudah dipakai"
 			end
 		end
-		table.insert(cables, { a = a, b = b })
+		table.insert(cables, { a = firstPort, b = secondPort })
 		return true, "Kabel tersambung", nil
 	elseif op == "disconnect" then
 		for index, cable in cables do
-			if (cable.a == a and cable.b == b) or (cable.a == b and cable.b == a) then
+			local cableA = canonicalPort(session.world, cable.a) or cable.a
+			local cableB = canonicalPort(session.world, cable.b) or cable.b
+			if (cableA == firstPort and cableB == secondPort) or (cableA == secondPort and cableB == firstPort) then
 				table.remove(cables, index)
 				return true, "Kabel dilepas", nil
 			end
@@ -190,7 +206,6 @@ local function handleCable(session: any, op: string, a: string, b: string): (boo
 	end
 	return false, nil, "Aksi kabel tidak valid"
 end
-
 local function handleButton(service: any, session: any, event: string): (boolean, string?, string?)
 	local reset = session.reset
 	if event == "holdReset" then

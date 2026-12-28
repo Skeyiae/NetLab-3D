@@ -4,27 +4,46 @@ local IPv4 = require("./IPv4")
 
 local NetworkPath = {}
 local function interfaceByName(router: any, name: string): any?
-	for _, interfaceData in pairs(router.interfaces) do
-		if interfaceData.name == name then
+	for portName, interfaceData in pairs(router.interfaces) do
+		if portName == name or interfaceData.name == name then
 			return interfaceData
 		end
 	end
 	return nil
 end
 
+local function interfacePortNames(router: any, name: string): ({ string }?, any?)
+	for portName, interfaceData in pairs(router.interfaces) do
+		if portName == name or interfaceData.name == name then
+			local names = { portName }
+			if interfaceData.name ~= portName then
+				table.insert(names, interfaceData.name)
+			end
+			return names, interfaceData
+		end
+	end
+	return nil, nil
+end
 local function splitEndpoint(endpoint: string): (string?, string?)
 	return string.match(endpoint, "^([^:]+):(.+)$")
 end
 
 local function routerPortIsLinked(world: any, routerId: string, interfaceName: string): boolean
 	local router = world.routers[routerId]
-	local interfaceData = router and interfaceByName(router, interfaceName)
-	if not interfaceData or not interfaceData.enabled then
+	local portNames, interfaceData = nil, nil
+	if router then
+		portNames, interfaceData = interfacePortNames(router, interfaceName)
+	end
+	if not portNames or not interfaceData or not interfaceData.enabled then
 		return false
 	end
-	local endpoint = `{routerId}:{interfaceName}`
+	local endpoints = {}
+	local portRefs = portNames :: { string }
+	for _, portName in portRefs do
+		endpoints[`{routerId}:{portName}`] = true
+	end
 	for _, cable in world.cables do
-		local peer = if cable.a == endpoint then cable.b else if cable.b == endpoint then cable.a else nil
+		local peer = if endpoints[cable.a] then cable.b else if endpoints[cable.b] then cable.a else nil
 		if peer then
 			local peerId, peerPort = splitEndpoint(peer)
 			local peerRouter = peerId and world.routers[peerId]
@@ -43,7 +62,6 @@ local function routerPortIsLinked(world: any, routerId: string, interfaceName: s
 	end
 	return false
 end
-
 local function hostsLinked(world: any, firstHostId: string, secondHostId: string): boolean
 	local firstEndpoint = `{firstHostId}:eth0`
 	local secondEndpoint = `{secondHostId}:eth0`
@@ -82,19 +100,26 @@ end
 
 local function hostConnectedToRouter(world: any, hostId: string, routerId: string, interfaceName: string): boolean
 	local host = world.hosts[hostId]
-	if not host or not routerPortIsLinked(world, routerId, interfaceName) then
+	local router = world.routers[routerId]
+	local portNames = nil
+	if router then
+		portNames = interfacePortNames(router, interfaceName)
+	end
+	if not host or not portNames or not routerPortIsLinked(world, routerId, interfaceName) then
 		return false
 	end
 	local hostEndpoint = `{hostId}:eth0`
-	local routerEndpoint = `{routerId}:{interfaceName}`
-	for _, cable in world.cables do
-		if (cable.a == hostEndpoint and cable.b == routerEndpoint) or (cable.a == routerEndpoint and cable.b == hostEndpoint) then
-			return true
+	local portRefs = portNames :: { string }
+	for _, portName in portRefs do
+		local routerEndpoint = `{routerId}:{portName}`
+		for _, cable in world.cables do
+			if (cable.a == hostEndpoint and cable.b == routerEndpoint) or (cable.a == routerEndpoint and cable.b == hostEndpoint) then
+				return true
+			end
 		end
 	end
 	return false
 end
-
 local function routerForAddress(world: any, ip: string): (string?, any?)
 	for routerId, router in world.routers do
 		if routerOwns(router, ip) then
@@ -201,10 +226,10 @@ local function routerCanReachAddress(world: any, routerId: string, targetIp: num
 						local gatewayOnLocalLink = false
 						for _, localAddress in router.addresses do
 							local localCidr = activeAddress(router, localAddress)
-							if localAddress.interface == localPort and localCidr and IPv4.contains(localCidr, gateway) then
+							if localInterface and localAddress.interface == localInterface.name and localCidr and IPv4.contains(localCidr, gateway) then
 								for _, peerAddress in peerRouter.addresses do
 									local peerCidr = activeAddress(peerRouter, peerAddress)
-									if peerAddress.interface == peerPort and peerCidr and IPv4.format(peerCidr.ip) == item.route.gateway
+									if peerInterface and peerAddress.interface == peerInterface.name and peerCidr and IPv4.format(peerCidr.ip) == item.route.gateway
 										and IPv4.contains(localCidr, peerCidr.ip) then
 										gatewayOnLocalLink = true
 									end
