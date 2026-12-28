@@ -11,6 +11,7 @@ type Result = { ok: boolean, error: string?, hostId: string? }
 
 local SeatService = {}
 SeatService.__index = SeatService
+local MAX_SEAT_NUMBER = 42
 
 function SeatService.new(adapter: any): any
 	return setmetatable({
@@ -33,8 +34,8 @@ function SeatService.registerSeat(self: any, seat: any): Result
 		return { ok = true, hostId = registered.hostId }
 	end
 	local seatNumber = self.adapter.getSeatNumber(seat)
-	if type(seatNumber) ~= "number" or seatNumber % 1 ~= 0 or seatNumber < 1 or seatNumber > 40 then
-		return { ok = false, error = "Nomor kursi harus bilangan bulat 1 sampai 40" }
+	if type(seatNumber) ~= "number" or seatNumber % 1 ~= 0 or seatNumber < 1 or seatNumber > MAX_SEAT_NUMBER then
+		return { ok = false, error = "Nomor kursi harus bilangan bulat 1 sampai 42" }
 	end
 	local existing = self.seatsByNumber[seatNumber]
 	if existing and existing.seat ~= seat then

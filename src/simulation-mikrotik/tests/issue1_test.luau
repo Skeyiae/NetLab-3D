@@ -96,6 +96,27 @@ do
 end
 
 do
+	local seats = SeatService.new({
+		getSeatNumber = function(seat: any): number?
+			return seat.seatNumber
+		end,
+		getOccupantUserId = function(seat: any): number?
+			return seat.occupantUserId
+		end,
+	})
+	local registeredCount = 0
+	for number = 1, 42 do
+		local seat: any = { seatNumber = number, occupantUserId = 1000 + number }
+		if seats:registerSeat(seat).ok then registeredCount += 1 end
+	end
+	local outOfRangeSeat: any = { seatNumber = 43, occupantUserId = nil }
+	check("all 42 existing chairs register", registeredCount == 42)
+	check("the 41st existing chair maps to PC-41", seats:getOwnedHostId(1041) == "pc41")
+	check("the 42nd existing chair maps to PC-42", seats:getOwnedHostId(1042) == "pc42")
+	check("seat numbers after the 42 existing chairs are rejected", not seats:registerSeat(outOfRangeSeat).ok)
+end
+
+do
 	local seats = seatRig()
 	local murid = player(303)
 	local sessions = SessionService.new({ seats = seats })
