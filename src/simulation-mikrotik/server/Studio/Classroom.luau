@@ -46,11 +46,18 @@ local function chairPosition(model: Model): Vector3
 	return if mesh then mesh.Position else model:GetPivot().Position
 end
 
+local function chairFacing(mesh: BasePart): Vector3
+	local facing = -mesh.CFrame.RightVector
+	facing = Vector3.new(facing.X, 0, facing.Z)
+	if facing.Magnitude < 0.01 then return Vector3.new(0, 0, -1) end
+	return facing.Unit
+end
+
 local function orderChairModels(models: { Model }): { Model }
 	local forward = Vector3.zero
 	for _, model in models do
 		local mesh = findChairMesh(model)
-		if mesh then forward += Vector3.new(mesh.CFrame.LookVector.X, 0, mesh.CFrame.LookVector.Z) end
+		if mesh then forward += chairFacing(mesh) end
 	end
 	if forward.Magnitude < 0.01 then forward = Vector3.new(0, 0, -1) end
 	forward = forward.Unit
@@ -101,9 +108,7 @@ local function prepareExistingChair(model: Model, number: number)
 	end
 	local chairSeat = seat :: Seat
 	chairSeat.Size = Vector3.new(math.clamp(mesh.Size.X * 0.55, 1.4, 2.4), 0.4, math.clamp(mesh.Size.Z * 0.55, 1.3, 2.2))
-	local facing = Vector3.new(mesh.CFrame.LookVector.X, 0, mesh.CFrame.LookVector.Z)
-	if facing.Magnitude < 0.01 then facing = Vector3.new(0, 0, -1) end
-	facing = facing.Unit
+	local facing = chairFacing(mesh)
 	local surfaceY = boundsFrame.Position.Y - boundsSize.Y * 0.1
 	local seatPosition = Vector3.new(boundsFrame.Position.X, surfaceY - chairSeat.Size.Y * 0.5, boundsFrame.Position.Z)
 	chairSeat.CFrame = CFrame.lookAt(seatPosition, seatPosition + facing, Vector3.yAxis)
@@ -135,13 +140,9 @@ local function prepareExistingChair(model: Model, number: number)
 end
 
 local function prepareExistingChairs(root: Instance)
-	local primary = root:FindFirstChild("Kursi")
-	local models = if primary then collectChairModels(primary) else {}
-	if #models == 0 then
-		local class = root:FindFirstChild("Kelas1")
-		local fallback = class and class:FindFirstChild("Kursi1")
-		models = if fallback then collectChairModels(fallback) else {}
-	end
+	local class = root:FindFirstChild("Kelas1")
+	local chairFolder = class and class:FindFirstChild("Kursi1")
+	local models = if chairFolder then collectChairModels(chairFolder) else {}
 	if #models == 0 then
 		warn("[NetLab] ModelMikrotik ditemukan tetapi model Kursi tidak tersedia")
 		return
