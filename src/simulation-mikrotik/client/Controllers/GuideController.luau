@@ -203,11 +203,11 @@ function GuideController.loadPage(): ()
 		if token ~= requestToken or not isOpen or not view then return end
 		if result.ok and typeof(result.text) == "string" then
 			view:setContent(result.text, result.page or page, result.totalPages or 5, result.levelId or levelId, result.tab or tabs[page])
-			desktopController.setModeLabel("Mode Belajar")
+			if desktopController then desktopController.setModeLabel("Mode Belajar") end
 		else
 			local message = result.error or "Halaman tidak tersedia."
 			view:setContent(message, page, 5, levelId, tabs[page])
-			desktopController.setModeLabel("Mode selain Belajar")
+			if desktopController then desktopController.setModeLabel("Mode selain Belajar") end
 			Toast.show(message)
 		end
 	end)
@@ -227,7 +227,7 @@ end
 
 function GuideController.open(): ()
 	if isOpen or not seatController or not seatController.isSeated() then return end
-	if not model then makeTablet() end
+	if not model then model = makeTablet() end
 	if not model or not surfaceGui or not bezel or not display then return end
 	isOpen = true
 	animationAlpha = 0
