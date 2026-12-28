@@ -6,6 +6,7 @@ local ClassService = require("../server/Services/ClassService")
 local Net = require("../server/Services/Net")
 local RemoteNames = require("../shared/RemoteNames")
 local Network = require("../server/Sim/Network")
+local Commands = require("../server/Sim/Commands")
 local World = require("../server/Sim/World")
 
 local passed, failed = 0, 0
@@ -17,6 +18,11 @@ local function check(name: string, condition: boolean)
 		failed += 1
 		print("FAIL: " .. name)
 	end
+end
+
+local function applyCommand(world: any, routerId: string, line: string)
+	local ok, _, error = Commands.apply(world, routerId, line)
+	assert(ok, error)
 end
 
 local function player(userId: number): any
@@ -271,12 +277,16 @@ do
 	}
 	check("L2A hosts ping across one router", Network.ping(l2a, "pcA", "180.100.100.2") and Network.ping(l2a, "pcB", "192.168.100.2"))
 	local r1, r2 = l2b.routers.r1, l2b.routers.r2
-	table.insert(r1.addresses, { cidr = "192.168.1.1/24", interface = "ether2" })
-	table.insert(r1.addresses, { cidr = "172.16.1.254/24", interface = "ether3" })
+	applyCommand(l2b, "r1", "/interface set ether3 name=uplink-r1")
+	applyCommand(l2b, "r2", "/interface set ether3 name=uplink-r2")
+	applyCommand(l2b, "r1", "/ip address add address=192.168.1.1/24 interface=ether2")
+	applyCommand(l2b, "r1", "/ip address add address=172.16.1.254/24 interface=uplink-r1")
 	table.insert(r1.routes, { dst = "10.1.100.0/24", gateway = "172.16.1.253" })
-	table.insert(r2.addresses, { cidr = "10.1.100.1/24", interface = "ether2" })
-	table.insert(r2.addresses, { cidr = "172.16.1.253/24", interface = "ether3" })
+	applyCommand(l2b, "r2", "/ip address add address=10.1.100.1/24 interface=ether2")
+	applyCommand(l2b, "r2", "/ip address add address=172.16.1.253/24 interface=uplink-r2")
 	table.insert(r2.routes, { dst = "192.168.1.0/24", gateway = "172.16.1.254" })
+	r1.interfaces.ether3.name = "uplink-r1-renamed"
+	r2.interfaces.ether3.name = "uplink-r2-renamed"
 	l2b.hosts.pc1.ip, l2b.hosts.pc1.prefix, l2b.hosts.pc1.gateway = "192.168.1.254", 24, "192.168.1.1"
 	l2b.hosts.pc2.ip, l2b.hosts.pc2.prefix, l2b.hosts.pc2.gateway = "10.1.100.254", 24, "10.1.100.1"
 	l2b.cables = {
@@ -287,6 +297,57 @@ do
 	check("routed L2B hosts ping across connected routers", Network.ping(l2b, "pc1", "10.1.100.254"))
 	table.remove(l2b.cables, 2)
 	check("routed L2B ping fails after inter-router cable removal", not Network.ping(l2b, "pc1", "10.1.100.254"))
+end
+
+do
+	local _, _, learner, l2aSessions = seatedSession("L2A", "practice")
+	local peerHostConfig = l2aSessions:handle(learner, {
+		kind = "host",
+		hostId = "pcB",
+		op = "config",
+		params = { mode = "static", ip = "180.100.100.2", prefix = "16", gateway = "180.100.100.1", dns = "1.1.1.1" },
+	})
+	check("L2A session can configure its peer host", peerHostConfig.ok and l2aSessions:getSession(learner.UserId).world.hosts.pcB.ip == "180.100.100.2")
+	check("session cannot configure a host absent from its topology", not l2aSessions:handle(learner, {
+		kind = "host", hostId = "pc99", op = "config", params = { mode = "dhcp" },
+	}).ok)
+
+	local _, _, l2bLearner, l2bSessions = seatedSession("L2B", "practice")
+	local l2bPeerHostConfig = l2bSessions:handle(l2bLearner, {
+		kind = "host",
+		hostId = "pc2",
+		op = "config",
+		params = { mode = "static", ip = "10.1.100.254", prefix = "24", gateway = "10.1.100.1", dns = "1.1.1.1" },
+	})
+	check("L2B session can configure its peer host", l2bPeerHostConfig.ok and l2bSessions:getSession(l2bLearner.UserId).world.hosts.pc2.ip == "10.1.100.254")
+	check("router login still requires the occupied host", not l2bSessions:handle(l2bLearner, {
+		kind = "login", routerId = "r2", hostId = "pc2", via = "mac", user = "admin", password = "",
+	}).ok)
+	local loginR2 = l2bSessions:handle(l2bLearner, {
+		kind = "login", routerId = "r2", hostId = "pc12", via = "mac", user = "admin", password = "",
+	})
+	check("L2B session can log in to its second router from the occupied host", loginR2.ok)
+	local cliR2 = l2bSessions:handle(l2bLearner, { kind = "cli", routerId = "r2", line = "/system identity set name=router-two" })
+	local r2 = l2bSessions:getSession(l2bLearner.UserId).world.routers.r2
+	local cliApplied = r2.identity == "router-two"
+	local guiR2 = l2bSessions:handle(l2bLearner, {
+		kind = "gui", routerId = "r2", menu = "system identity", op = "set", params = { name = "router-two-gui" },
+	})
+	local wizardR2 = l2bSessions:handle(l2bLearner, {
+		kind = "wizard", routerId = "r2", wizard = "dhcp",
+		params = { ranges = "10.1.100.10-10.1.100.20", interface = "ether2", gateway = "10.1.100.1", dns = "1.1.1.1" },
+	})
+	check("L2B session can run CLI commands on its second router", cliR2.ok and cliApplied)
+	check("L2B session can use GUI actions on its second router", guiR2.ok and r2.identity == "router-two-gui")
+	check("L2B session can use the setup wizard on its second router", wizardR2.ok and #r2.dhcpServers == 1)
+	check("session cannot configure a router absent from its topology", not l2bSessions:handle(l2bLearner, {
+		kind = "cli", routerId = "r3", line = "/ip address print",
+	}).ok)
+	local seats = l2bSessions.seats
+	seats:releasePlayer(l2bLearner.UserId)
+	check("peer router actions still require the player's occupied seat", not l2bSessions:handle(l2bLearner, {
+		kind = "cli", routerId = "r2", line = "/ip address print",
+	}).ok)
 end
 
 do

@@ -3,6 +3,15 @@
 local IPv4 = require("./IPv4")
 
 local NetworkPath = {}
+local function interfaceIdByName(router: any, name: string): string?
+	for portId, interfaceData in pairs(router.interfaces) do
+		if portId == name or interfaceData.name == name then
+			return portId
+		end
+	end
+	return nil
+end
+
 local function interfaceByName(router: any, name: string): any?
 	for portName, interfaceData in pairs(router.interfaces) do
 		if portName == name or interfaceData.name == name then
@@ -24,6 +33,15 @@ local function interfacePortNames(router: any, name: string): ({ string }?, any?
 	end
 	return nil, nil
 end
+
+local function addressInterfaceId(router: any, address: any): string?
+	local interfaceId = address.interfaceId
+	if type(interfaceId) == "string" and router.interfaces[interfaceId] then
+		return interfaceId
+	end
+	return interfaceIdByName(router, address.interface)
+end
+
 local function splitEndpoint(endpoint: string): (string?, string?)
 	return string.match(endpoint, "^([^:]+):(.+)$")
 end
@@ -77,7 +95,8 @@ local function activeAddress(router: any, address: any): any?
 	if address.disabled then
 		return nil
 	end
-	local interfaceData = interfaceByName(router, address.interface)
+	local interfaceId = addressInterfaceId(router, address)
+	local interfaceData = interfaceId and router.interfaces[interfaceId]
 	if not interfaceData or not interfaceData.enabled then
 		return nil
 	end
@@ -145,7 +164,7 @@ local function gatewayRouter(world: any, hostId: string, hostIp: number, prefix:
 		for _, address in router.addresses do
 			local cidr = activeAddress(router, address)
 			if cidr and IPv4.format(cidr.ip) == gateway and IPv4.network(hostIp, prefix) == IPv4.network(cidr.ip, prefix)
-				and hostConnectedToRouter(world, hostId, routerId, address.interface) then
+				and hostConnectedToRouter(world, hostId, routerId, addressInterfaceId(router, address) or address.interface) then
 				return routerId, router
 			end
 		end
@@ -163,7 +182,7 @@ local function connectedRouterForHost(world: any, hostId: string): (string?, any
 		for _, address in router.addresses do
 			local cidr = activeAddress(router, address)
 			if cidr and IPv4.contains(cidr, hostIp) and IPv4.network(cidr.ip, host.prefix) == IPv4.network(hostIp, host.prefix)
-				and hostConnectedToRouter(world, hostId, routerId, address.interface) then
+				and hostConnectedToRouter(world, hostId, routerId, addressInterfaceId(router, address) or address.interface) then
 				return routerId, router
 			end
 		end
@@ -175,7 +194,7 @@ local function routerHasConnectedNetwork(world: any, routerId: string, targetIp:
 	local router = world.routers[routerId]
 	for _, address in router.addresses do
 		local cidr = activeAddress(router, address)
-		if cidr and routerPortIsLinked(world, routerId, address.interface) and IPv4.contains(cidr, targetIp) then
+		if cidr and routerPortIsLinked(world, routerId, addressInterfaceId(router, address) or address.interface) and IPv4.contains(cidr, targetIp) then
 			return true
 		end
 	end
@@ -226,10 +245,10 @@ local function routerCanReachAddress(world: any, routerId: string, targetIp: num
 						local gatewayOnLocalLink = false
 						for _, localAddress in router.addresses do
 							local localCidr = activeAddress(router, localAddress)
-							if localInterface and localAddress.interface == localInterface.name and localCidr and IPv4.contains(localCidr, gateway) then
+							if localInterface and addressInterfaceId(router, localAddress) == localPort and localCidr and IPv4.contains(localCidr, gateway) then
 								for _, peerAddress in peerRouter.addresses do
 									local peerCidr = activeAddress(peerRouter, peerAddress)
-									if peerInterface and peerAddress.interface == peerInterface.name and peerCidr and IPv4.format(peerCidr.ip) == item.route.gateway
+									if peerInterface and addressInterfaceId(peerRouter, peerAddress) == peerPort and peerCidr and IPv4.format(peerCidr.ip) == item.route.gateway
 										and IPv4.contains(localCidr, peerCidr.ip) then
 										gatewayOnLocalLink = true
 									end
@@ -257,8 +276,11 @@ local function internetReady(world: any, routerId: string): boolean
 	local wanNetwork = nil
 	for _, address in router.addresses do
 		local cidr = activeAddress(router, address)
-		if cidr and string.find(string.lower(address.interface), "internet", 1, true) and routerPortIsLinked(world, routerId, address.interface) then
-			wanInterface = address.interface
+		local interfaceId = addressInterfaceId(router, address)
+		local interfaceData = interfaceId and router.interfaces[interfaceId]
+		local interfaceName = if interfaceData then interfaceData.name else address.interface
+		if cidr and string.find(string.lower(interfaceName), "internet", 1, true) and routerPortIsLinked(world, routerId, interfaceId or address.interface) then
+			wanInterface = interfaceName
 			wanNetwork = cidr
 			break
 		end
@@ -266,8 +288,11 @@ local function internetReady(world: any, routerId: string): boolean
 	if not wanInterface then
 		for _, address in router.addresses do
 			local cidr = activeAddress(router, address)
-			if cidr and IPv4.contains(cidr, labGateway) and routerPortIsLinked(world, routerId, address.interface) then
-				wanInterface = address.interface
+			local interfaceId = addressInterfaceId(router, address)
+			local interfaceData = interfaceId and router.interfaces[interfaceId]
+			local interfaceName = if interfaceData then interfaceData.name else address.interface
+			if cidr and IPv4.contains(cidr, labGateway) and routerPortIsLinked(world, routerId, interfaceId or address.interface) then
+				wanInterface = interfaceName
 				wanNetwork = cidr
 				break
 			end

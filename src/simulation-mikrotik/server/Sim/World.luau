@@ -3,7 +3,7 @@
 local IPv4 = require("./IPv4")
 local Dhcp = require("./Dhcp")
 
-export type Address = { cidr: string, interface: string, disabled: boolean? }
+export type Address = { cidr: string, interface: string, interfaceId: string?, disabled: boolean? }
 export type DhcpPool = { name: string, range: string }
 export type DhcpNetwork = { cidr: string, gateway: string, dns: { string } }
 export type DhcpServer = { name: string, interface: string, pool: string, leaseSeconds: number, enabled: boolean }
@@ -63,7 +63,7 @@ function World.blankRouter(): Router
 end
 
 local function addAddress(router: Router, cidr: string, interfaceName: string)
-	table.insert(router.addresses, { cidr = cidr, interface = interfaceName })
+	table.insert(router.addresses, { cidr = cidr, interface = interfaceName, interfaceId = World.interfaceIdByName(router, interfaceName) })
 end
 
 function World.defaultRouter(): Router
@@ -126,9 +126,18 @@ function World.findAddress(router: Router, ip: string): Address?
 	return nil
 end
 
+function World.interfaceIdByName(router: Router, name: string): string?
+	for portId, interfaceData in pairs(router.interfaces) do
+		if portId == name or interfaceData.name == name then
+			return portId
+		end
+	end
+	return nil
+end
+
 function World.interfaceByName(router: Router, name: string): { name: string, enabled: boolean }?
-	for _, interfaceData in pairs(router.interfaces) do
-		if interfaceData.name == name then
+	for portId, interfaceData in pairs(router.interfaces) do
+		if portId == name or interfaceData.name == name then
 			return interfaceData
 		end
 	end

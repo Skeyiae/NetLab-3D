@@ -128,11 +128,15 @@ local function handleHost(service: any, session: any, hostId: string, op: string
 	return false, nil, "Aksi komputer tidak dikenal"
 end
 
-local function handleLogin(session: any, hostId: string, via: string, user: string, password: string): (boolean, string?, string?)
+local function handleLogin(session: any, routerId: string, hostId: string, via: string, user: string, password: string): (boolean, string?, string?)
 	if via ~= "mac" and via ~= "ip" then
 		return false, nil, "Metode login tidak valid"
 	end
-	local router = session.world.routers.r1
+	local router = session.world.routers[routerId]
+	local host = session.world.hosts[hostId]
+	if not router or not host then
+		return false, nil, "Komputer atau router tidak ditemukan"
+	end
 	local account = router.users[user]
 	if not account or account.disabled or account.password ~= password then
 		return false, nil, "Login gagal"
@@ -142,12 +146,16 @@ local function handleLogin(session: any, hostId: string, via: string, user: stri
 		for _, address in router.addresses do
 			hasAddress = hasAddress or not address.disabled
 		end
-		if not hasAddress or not session.world.hosts[hostId].ip then
+		if not hasAddress or not host.ip then
 			return false, nil, "Router tidak dapat dijangkau lewat IP"
 		end
 	end
-	session.loggedIn.r1 = true
+	session.loggedIn[routerId] = true
 	return true, "Login berhasil", nil
+end
+
+local function isSessionRouter(session: any, routerId: any): boolean
+	return type(routerId) == "string" and session.world.routers[routerId] ~= nil
 end
 
 local function canonicalPort(world: any, port: string): string?
@@ -239,20 +247,20 @@ end
 function SessionActions.handle(service: any, session: any, payload: any, hostId: string, userId: number): any
 	local ok, output, error
 	if payload.kind == "host" then
-		if payload.hostId ~= hostId then return fail(session, "Komputer bukan milik kursi ini") end
+		if type(payload.hostId) ~= "string" or not session.world.hosts[payload.hostId] then return fail(session, "Komputer tidak ditemukan") end
 		ok, output, error = handleHost(service, session, payload.hostId, payload.op, payload.params)
 	elseif payload.kind == "login" then
-		if payload.routerId ~= "r1" or payload.hostId ~= hostId then return fail(session, "Komputer atau router tidak sesuai kursi") end
-		ok, output, error = handleLogin(session, payload.hostId, payload.via, payload.user, payload.password)
+		if not isSessionRouter(session, payload.routerId) or payload.hostId ~= hostId then return fail(session, "Komputer atau router tidak sesuai kursi") end
+		ok, output, error = handleLogin(session, payload.routerId, payload.hostId, payload.via, payload.user, payload.password)
 	elseif payload.kind == "cli" then
-		if payload.routerId ~= "r1" or not session.loggedIn.r1 then return fail(session, "Login ke router terlebih dahulu") end
-		ok, output, error = Commands.apply(session.world, "r1", payload.line)
+		if not isSessionRouter(session, payload.routerId) or not session.loggedIn[payload.routerId] then return fail(session, "Login ke router terlebih dahulu") end
+		ok, output, error = Commands.apply(session.world, payload.routerId, payload.line)
 	elseif payload.kind == "gui" then
-		if payload.routerId ~= "r1" or not session.loggedIn.r1 then return fail(session, "Login ke router terlebih dahulu") end
-		ok, output, error = Commands.fromGui(session.world, "r1", payload.menu, payload.op, payload.target, payload.params)
+		if not isSessionRouter(session, payload.routerId) or not session.loggedIn[payload.routerId] then return fail(session, "Login ke router terlebih dahulu") end
+		ok, output, error = Commands.fromGui(session.world, payload.routerId, payload.menu, payload.op, payload.target, payload.params)
 	elseif payload.kind == "wizard" then
-		if payload.routerId ~= "r1" or not session.loggedIn.r1 then return fail(session, "Login ke router terlebih dahulu") end
-		ok, output, error = Commands.wizard(session.world, "r1", payload.wizard, payload.params)
+		if not isSessionRouter(session, payload.routerId) or not session.loggedIn[payload.routerId] then return fail(session, "Login ke router terlebih dahulu") end
+		ok, output, error = Commands.wizard(session.world, payload.routerId, payload.wizard, payload.params)
 	elseif payload.kind == "cable" then
 		ok, output, error = handleCable(session, payload.op, payload.a, payload.b)
 	elseif payload.kind == "button" then

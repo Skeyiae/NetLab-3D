@@ -88,10 +88,11 @@ local function apply(world: any, router: any, command: any): (boolean, string?, 
 			if not cidr then
 				return false, nil, "address tidak valid"
 			end
-			if not params.interface or not World.interfaceByName(router, params.interface) then
+			local interfaceId = params.interface and World.interfaceIdByName(router, params.interface)
+			if not params.interface or not interfaceId then
 				return false, nil, "input does not match any value of interface"
 			end
-			table.insert(router.addresses, { cidr = params.address, interface = params.interface })
+			table.insert(router.addresses, { cidr = params.address, interface = params.interface, interfaceId = interfaceId })
 			return true, "", nil
 		elseif action == "print" then
 			local rows = {}
