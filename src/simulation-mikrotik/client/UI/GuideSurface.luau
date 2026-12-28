@@ -20,7 +20,7 @@ export type View = {
 function GuideSurface.create(screen: BasePart, callbacks: Callbacks): View
 	local surface = Instance.new("SurfaceGui")
 	surface.Name = "GuideDisplay"
-	surface.Face = Enum.NormalId.Front
+	surface.Face = Enum.NormalId.Back
 	surface.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
 	surface.CanvasSize = Vector2.new(1200, 820)
 	surface.PixelsPerStud = 190

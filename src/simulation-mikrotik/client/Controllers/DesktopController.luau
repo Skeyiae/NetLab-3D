@@ -169,7 +169,7 @@ local function buildDesktop()
 		BackgroundColor3 = Color3.fromRGB(33, 98, 147),
 		BackgroundTransparency = 0.28,
 	})
-	stripe.Rotation = -8
+	wallpaperStripe.Rotation = -8
 	local header = UIKit.frame(desktopRoot, "Topbar", {
 		Position = UDim2.fromScale(0, 0),
 		Size = UDim2.new(1, 0, 0.095, 0),

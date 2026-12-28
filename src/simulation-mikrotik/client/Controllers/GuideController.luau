@@ -153,7 +153,7 @@ end
 local function setTabletCFrame(cf: CFrame)
 	if not model or not bezel or not display then return end
 	model:PivotTo(cf)
-	display.CFrame = cf * CFrame.new(0, 0, -0.145)
+	display.CFrame = cf * CFrame.new(0, 0, 0.145)
 end
 
 local function animate(opening: boolean, token: number)

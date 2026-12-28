@@ -16,11 +16,18 @@ function CmdApp.render(container: Frame, context: Context): ()
 	local layout = Instance.new("UIListLayout")
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = output
+	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		task.defer(function()
+			output.CanvasPosition = Vector2.new(0, math.max(0, layout.AbsoluteContentSize.Y))
+		end)
+	end)
 	local function append(text: string)
 		local label = UIKit.label(output, "Line", text, {
-			Size = UDim2.new(1, -16, 0, 28),
+			Size = UDim2.new(1, -16, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
 			Font = Theme.MonoFont,
 			TextSize = 15,
+			TextYAlignment = Enum.TextYAlignment.Top,
 		})
 		label.LayoutOrder = #output:GetChildren()
 	end

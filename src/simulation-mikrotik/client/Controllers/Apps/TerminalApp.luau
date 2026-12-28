@@ -8,7 +8,8 @@ type Context = { seatNumber: number }
 
 local function append(output: ScrollingFrame, text: string)
 	local line = UIKit.label(output, "Line", text, {
-		Size = UDim2.new(1, -16, 0, 28),
+		Size = UDim2.new(1, -16, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
 		TextColor3 = Theme.TerminalText,
 		Font = Theme.MonoFont,
 		TextSize = 15,
@@ -16,7 +17,6 @@ local function append(output: ScrollingFrame, text: string)
 		TextYAlignment = Enum.TextYAlignment.Top,
 	})
 	line.LayoutOrder = #output:GetChildren()
-	output.CanvasPosition = Vector2.new(0, math.max(0, output.AbsoluteCanvasSize.Y))
 end
 
 function TerminalApp.render(container: Frame, _context: Context): ()
@@ -35,6 +35,11 @@ function TerminalApp.render(container: Frame, _context: Context): ()
 	layout.Padding = UDim.new(0, 3)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = output
+	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		task.defer(function()
+			output.CanvasPosition = Vector2.new(0, math.max(0, layout.AbsoluteContentSize.Y))
+		end)
+	end)
 	append(output, "RouterOS console — masukkan perintah.")
 	local controls = UIKit.frame(container, "InputRow", {
 		Position = UDim2.new(0, 0, 0.8, 0),

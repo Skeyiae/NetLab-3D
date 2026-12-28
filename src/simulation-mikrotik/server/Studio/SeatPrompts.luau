@@ -7,6 +7,7 @@ local occupancy: { [number]: number } = {}
 local playerSeat: { [number]: number } = {}
 local savedMovement: { [number]: { walkSpeed: number, jumpPower: number, jumpHeight: number, useJumpPower: boolean } } = {}
 local humanoidConnections: { [number]: RBXScriptConnection } = {}
+local diedConnections: { [number]: RBXScriptConnection } = {}
 local lastRequest: { [number]: number } = {}
 local changedRemote: RemoteEvent? = nil
 
@@ -112,6 +113,11 @@ local function release(player: Player, moveCharacter: boolean, send: boolean)
 		connection:Disconnect()
 		humanoidConnections[userId] = nil
 	end
+	local diedConnection = diedConnections[userId]
+	if diedConnection then
+		diedConnection:Disconnect()
+		diedConnections[userId] = nil
+	end
 	setPrompt(seatNumber, true)
 	if send then
 		fire(player, { seated = false, seatNumber = seatNumber })
@@ -174,7 +180,7 @@ local function sit(player: Player, seatNumber: number, rateAlreadyTaken: boolean
 			release(player, true, true)
 		end
 	end)
-	humanoid.Died:Connect(function()
+	diedConnections[player.UserId] = humanoid.Died:Connect(function()
 		release(player, false, true)
 	end)
 	fire(player, { seated = true, seatNumber = seatNumber })
@@ -195,6 +201,7 @@ end
 function SeatPrompts.start(): ()
 	occupancy = {}
 	playerSeat = {}
+	diedConnections = {}
 	local remotes = getRemotes()
 	local changed = remotes:FindFirstChild("StudioSeatChanged")
 	if not changed then
