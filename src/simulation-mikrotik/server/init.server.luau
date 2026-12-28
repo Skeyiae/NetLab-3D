@@ -9,7 +9,12 @@ if not projectFolder then
 	projectFolder.Name = "SimulationMikrotik"
 	projectFolder.Parent = ReplicatedStorage
 end
-local sharedFolder = projectFolder:WaitForChild("Shared")
+local sharedFolder = projectFolder:FindFirstChild("Shared")
+if not sharedFolder then
+	sharedFolder = Instance.new("Folder")
+	sharedFolder.Name = "Shared"
+	sharedFolder.Parent = projectFolder
+end
 local remoteFolder = projectFolder:FindFirstChild("Remotes")
 if not remoteFolder then
 	remoteFolder = Instance.new("Folder")
@@ -96,5 +101,8 @@ Players.PlayerRemoving:Connect(function(player: Player)
 for _, player in Players:GetPlayers() do
 	registerPlayer(player)
 end
+
+local StudioRuntime = require(script.Studio.StudioRuntime)
+StudioRuntime.start()
 
 print("[NetLab] server started")

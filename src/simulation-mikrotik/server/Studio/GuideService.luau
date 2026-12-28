@@ -52,7 +52,7 @@ function GuideService.start(): ()
 			if page % 1 ~= 0 or page < 1 or page > 5 then
 				return { ok = false, error = "Nomor halaman tidak valid" }
 			end
-			if player:GetAttribute("SimMode") ~= nil and player:GetAttribute("SimMode") ~= "learn" then
+			if player:GetAttribute("SimMode") ~= "learn" then
 				return { ok = false, error = "Buku panduan hanya tersedia di mode Belajar" }
 			end
 			local text = GuideContent.get(levelId, page)
