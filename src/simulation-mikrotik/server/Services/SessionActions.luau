@@ -150,27 +150,39 @@ local function handleLogin(session: any, hostId: string, via: string, user: stri
 	return true, "Login berhasil", nil
 end
 
-local function validPort(port: string, hostId: string): boolean
-	return string.sub(port, 1, #hostId + 1) == hostId .. ":" or string.sub(port, 1, 3) == "r1:"
+local function validPort(world: any, port: string): boolean
+	local deviceId, portName = string.match(port, "^([^:]+):(.+)$")
+	if not deviceId or not portName then
+		return false
+	end
+	local host = world.hosts[deviceId]
+	if host then
+		return portName == "eth0"
+	end
+	local router = world.routers[deviceId]
+	if router then
+		return World.interfaceByName(router, portName) ~= nil
+	end
+	return deviceId == "labgw" and portName == "ether0"
 end
 
 local function handleCable(session: any, op: string, a: string, b: string): (boolean, string?, string?)
-	local hostId = next(session.world.hosts)
-	if not hostId or not validPort(a, hostId) or not validPort(b, hostId) or a == b then
-		return false, nil, "Port kabel tidak valid untuk komputer ini"
+	local cables = session.world.cables
+	if not validPort(session.world, a) or not validPort(session.world, b) or a == b then
+		return false, nil, "Port kabel tidak valid untuk topologi ini"
 	end
 	if op == "connect" then
-		for _, cable in session.cables do
+		for _, cable in cables do
 			if cable.a == a or cable.b == a or cable.a == b or cable.b == b then
 				return false, nil, "Port sudah dipakai"
 			end
 		end
-		table.insert(session.cables, { a = a, b = b })
+		table.insert(cables, { a = a, b = b })
 		return true, "Kabel tersambung", nil
 	elseif op == "disconnect" then
-		for index, cable in session.cables do
+		for index, cable in cables do
 			if (cable.a == a and cable.b == b) or (cable.a == b and cable.b == a) then
-				table.remove(session.cables, index)
+				table.remove(cables, index)
 				return true, "Kabel dilepas", nil
 			end
 		end

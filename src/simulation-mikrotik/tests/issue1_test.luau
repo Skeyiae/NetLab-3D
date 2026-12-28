@@ -5,6 +5,8 @@ local SessionService = require("../server/Services/SessionService")
 local ClassService = require("../server/Services/ClassService")
 local Net = require("../server/Services/Net")
 local RemoteNames = require("../shared/RemoteNames")
+local Network = require("../server/Sim/Network")
+local World = require("../server/Sim/World")
 
 local passed, failed = 0, 0
 
@@ -103,6 +105,11 @@ local function seatedSession(levelId: string, mode: string): (any, any, any, any
 	local now = 100
 	local sessions = SessionService.new({ seats = seats, now = function() return now end })
 	assert(sessions:start(murid, levelId, mode).ok)
+	local world = sessions:getSession(murid.UserId).world
+	if levelId == "L3" or levelId == "L4" then
+		table.insert(world.cables, { a = "pc12:eth0", b = "r1:ether2_LAN" })
+		table.insert(world.cables, { a = "r1:ether1_internet", b = "labgw:ether0" })
+	end
 	return seats, physicalSeat, murid, sessions, function(value: number) now = value end
 end
 
@@ -152,6 +159,14 @@ do
 	})
 	local gatewayPing = sessions:handle(murid, { kind = "host", hostId = "pc12", op = "run", params = { line = "ping 192.200.100.1" } })
 	check("static PC can reach its router gateway", config.ok and string.find(gatewayPing.output or "", "Reply from", 1, true) ~= nil)
+	local unplugged = sessions:handle(murid, { kind = "cable", op = "disconnect", a = "pc12:eth0", b = "r1:ether2_LAN" })
+	local unpluggedPing = sessions:handle(murid, { kind = "host", hostId = "pc12", op = "run", params = { line = "ping 192.200.100.1" } })
+	check("cable disconnect blocks a gateway ping", unplugged.ok and string.find(unpluggedPing.output or "", "bytes=32", 1, true) == nil)
+	assert(sessions:handle(murid, { kind = "cable", op = "connect", a = "pc12:eth0", b = "r1:ether2_LAN" }).ok)
+	assert(sessions:handle(murid, { kind = "cli", routerId = "r1", line = "/interface disable ether2_LAN" }).ok)
+	local disabledPing = sessions:handle(murid, { kind = "host", hostId = "pc12", op = "run", params = { line = "ping 192.200.100.1" } })
+	check("disabling the router interface blocks a gateway ping", string.find(disabledPing.output or "", "bytes=32", 1, true) == nil)
+	assert(sessions:handle(murid, { kind = "cli", routerId = "r1", line = "/interface enable ether2_LAN" }).ok)
 	local withoutNat = sessions:handle(murid, { kind = "host", hostId = "pc12", op = "run", params = { line = "ping cari.test" } })
 	check("missing NAT prevents a successful DNS and internet ping", withoutNat.ok and string.find(withoutNat.output or "", "Reply from", 1, true) == nil)
 	assert(sessions:handle(murid, { kind = "cli", routerId = "r1", line = "/ip firewall nat add chain=srcnat out-interface=ether1_internet action=masquerade" }).ok)
@@ -223,6 +238,55 @@ do
 	assert(practiceSessions:handle(trainee, { kind = "login", routerId = "r1", hostId = "pc12", via = "mac", user = "admin", password = "" }).ok)
 	local practiceError = practiceSessions:handle(trainee, { kind = "cli", routerId = "r1", line = "/interface set ether9 name=wrong" })
 	check("diagnostic guidance is hidden outside learn mode", string.find(practiceError.error or "", "Mungkin interface sudah kamu ganti namanya", 1, true) == nil)
+end
+
+do
+	local world: any = World.new("L3", "pc1")
+	local router = world.routers.r1
+	local host = world.hosts.pc1
+	table.insert(router.addresses, { cidr = "192.168.1.1/24", interface = "ether2" })
+	host.ip, host.prefix, host.gateway = "192.168.1.2", 24, "192.168.1.1"
+	check("gateway ping fails without an attached cable", not Network.ping(world, "pc1", "192.168.1.1"))
+	table.insert(world.cables, { a = "pc1:eth0", b = "r1:ether2" })
+	check("gateway ping succeeds over an attached cable", Network.ping(world, "pc1", "192.168.1.1"))
+	router.interfaces.ether2.enabled = false
+	check("disabled interface blocks gateway ping", not Network.ping(world, "pc1", "192.168.1.1"))
+	router.interfaces.ether2.enabled = true
+	router.addresses[1].disabled = true
+	check("disabled address blocks gateway ping", not Network.ping(world, "pc1", "192.168.1.1"))
+end
+
+do
+	local l2a: any = World.new("L2A", "pcA")
+	local l2b: any = World.new("L2B", "pc1")
+	check("L2A includes two hosts and one router", l2a.hosts.pcA ~= nil and l2a.hosts.pcB ~= nil and l2a.routers.r1 ~= nil and l2a.routers.r2 == nil)
+	check("L2B includes two hosts and two routers", l2b.hosts.pc1 ~= nil and l2b.hosts.pc2 ~= nil and l2b.routers.r1 ~= nil and l2b.routers.r2 ~= nil)
+	table.insert(l2a.routers.r1.addresses, { cidr = "192.168.100.1/24", interface = "ether2" })
+	table.insert(l2a.routers.r1.addresses, { cidr = "180.100.100.1/16", interface = "ether3" })
+	l2a.hosts.pcA.ip, l2a.hosts.pcA.prefix, l2a.hosts.pcA.gateway = "192.168.100.2", 24, "192.168.100.1"
+	l2a.hosts.pcB.ip, l2a.hosts.pcB.prefix, l2a.hosts.pcB.gateway = "180.100.100.2", 16, "180.100.100.1"
+	l2a.cables = {
+		{ a = "pcA:eth0", b = "r1:ether2" },
+		{ a = "pcB:eth0", b = "r1:ether3" },
+	}
+	check("L2A hosts ping across one router", Network.ping(l2a, "pcA", "180.100.100.2") and Network.ping(l2a, "pcB", "192.168.100.2"))
+	local r1, r2 = l2b.routers.r1, l2b.routers.r2
+	table.insert(r1.addresses, { cidr = "192.168.1.1/24", interface = "ether2" })
+	table.insert(r1.addresses, { cidr = "172.16.1.254/24", interface = "ether3" })
+	table.insert(r1.routes, { dst = "10.1.100.0/24", gateway = "172.16.1.253" })
+	table.insert(r2.addresses, { cidr = "10.1.100.1/24", interface = "ether2" })
+	table.insert(r2.addresses, { cidr = "172.16.1.253/24", interface = "ether3" })
+	table.insert(r2.routes, { dst = "192.168.1.0/24", gateway = "172.16.1.254" })
+	l2b.hosts.pc1.ip, l2b.hosts.pc1.prefix, l2b.hosts.pc1.gateway = "192.168.1.254", 24, "192.168.1.1"
+	l2b.hosts.pc2.ip, l2b.hosts.pc2.prefix, l2b.hosts.pc2.gateway = "10.1.100.254", 24, "10.1.100.1"
+	l2b.cables = {
+		{ a = "pc1:eth0", b = "r1:ether2" },
+		{ a = "r1:ether3", b = "r2:ether3" },
+		{ a = "r2:ether2", b = "pc2:eth0" },
+	}
+	check("routed L2B hosts ping across connected routers", Network.ping(l2b, "pc1", "10.1.100.254"))
+	table.remove(l2b.cables, 2)
+	check("routed L2B ping fails after inter-router cable removal", not Network.ping(l2b, "pc1", "10.1.100.254"))
 end
 
 do

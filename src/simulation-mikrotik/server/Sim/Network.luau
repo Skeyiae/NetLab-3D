@@ -1,97 +1,76 @@
 --!strict
 
 local IPv4 = require("./IPv4")
+local NetworkPath = require("./NetworkPath")
 
 local Network = {}
 
-local function routerOwns(router: any, ip: string): boolean
-	for _, address in router.addresses do
-		local cidr = IPv4.parseCidr(address.cidr)
-		if cidr and IPv4.format(cidr.ip) == ip and not address.disabled then
-			return true
-		end
-	end
-	return false
-end
-
-local function internetReady(router: any): boolean
-	local wanInterface = nil
-	local wanNetwork = nil
-	for _, address in router.addresses do
-		local cidr = IPv4.parseCidr(address.cidr)
-		if cidr and string.find(string.lower(address.interface), "internet", 1, true) then
-			wanInterface = address.interface
-			wanNetwork = cidr
-			break
-		end
-	end
-	if not wanInterface then
-		for _, address in router.addresses do
-			local cidr = IPv4.parseCidr(address.cidr)
-			if cidr and IPv4.contains(cidr, 192 * 16777216 + 168 * 65536 + 110 * 256 + 129) then
-				wanInterface = address.interface
-				wanNetwork = cidr
-				break
-			end
-		end
-	end
-	if not wanInterface or not wanNetwork then
-		return false
-	end
-	local hasRoute = false
-	for _, route in router.routes do
-		if route.dst == "0.0.0.0/0" and IPv4.parse(route.gateway) and IPv4.contains(wanNetwork, IPv4.parse(route.gateway) :: number) then
-			hasRoute = true
-		end
-	end
-	local hasNat = false
-	for _, rule in router.nat do
-		if rule.chain == "srcnat" and rule.action == "masquerade" and rule.outInterface == wanInterface and not rule.disabled then
-			hasNat = true
-		end
-	end
-	return hasRoute and hasNat
-end
-
 function Network.ping(world: any, hostId: string, targetIp: string): (boolean, string)
 	local host = world.hosts[hostId]
-	if not host or not host.ip or not IPv4.parse(host.ip) then
+	local hostIp = host and host.ip and IPv4.parse(host.ip)
+	local target = IPv4.parse(targetIp)
+	if not host or not hostIp then
 		return false, "no-address"
 	end
-	local target = IPv4.parse(targetIp)
-	local hostIp = IPv4.parse(host.ip)
-	if not target or not hostIp or not host.prefix then
+	if not target or not host.prefix then
 		return false, "invalid-address"
 	end
-	local hostNetwork = IPv4.network(hostIp, host.prefix)
-	if IPv4.network(target, host.prefix) == hostNetwork then
-		for _, router in world.routers do
-			if routerOwns(router, targetIp) then
-				return true, "reply"
+	if targetIp == host.ip then
+		return true, "reply"
+	end
+
+	if IPv4.network(target, host.prefix) == IPv4.network(hostIp, host.prefix) then
+		for routerId, router in world.routers do
+			for _, address in router.addresses do
+				local cidr = IPv4.parseCidr(address.cidr)
+				if cidr and not address.disabled and IPv4.format(cidr.ip) == targetIp
+					and NetworkPath.hostConnectedToRouter(world, hostId, routerId, address.interface) then
+					return true, "reply"
+				end
 			end
 		end
-		for _, other in world.hosts do
-			if other.ip == targetIp then
+		for otherHostId, other in world.hosts do
+			if otherHostId ~= hostId and other.ip == targetIp and NetworkPath.hostsLinked(world, hostId, otherHostId) then
 				return true, "reply"
 			end
 		end
 		return false, "unreachable"
 	end
+
 	if not host.gateway then
 		return false, "no-gateway"
 	end
-	local router = world.routers.r1
-	if not routerOwns(router, host.gateway) then
+	local sourceRouterId = NetworkPath.gatewayRouter(world, hostId, hostIp, host.prefix, host.gateway)
+	if not sourceRouterId then
 		return false, "unreachable"
 	end
-	if not internetReady(router) then
+
+	for targetHostId, other in world.hosts do
+		if targetHostId ~= hostId and other.ip == targetIp then
+			local destinationRouterId = NetworkPath.connectedRouterForHost(world, targetHostId)
+			local outbound = NetworkPath.routerCanReachAddress(world, sourceRouterId, target)
+			local inbound = if destinationRouterId then NetworkPath.routerCanReachAddress(world, destinationRouterId, hostIp) else false
+			return outbound and inbound, if outbound and inbound then "reply" else "unreachable"
+		end
+	end
+
+	local targetRouterId = NetworkPath.routerForAddress(world, targetIp)
+	if not targetRouterId and NetworkPath.hasConfiguredAddress(world, targetIp) then
+		return false, "unreachable"
+	end
+	if targetRouterId then
+		local outbound = NetworkPath.routerCanReachAddress(world, sourceRouterId, target)
+		local inbound = NetworkPath.routerCanReachAddress(world, targetRouterId, hostIp)
+		return outbound and inbound, if outbound and inbound then "reply" else "unreachable"
+	end
+	if not NetworkPath.internetReady(world, sourceRouterId) then
 		return false, "timeout"
 	end
 	return true, "reply"
 end
 
-function Network.internetReady(router: any): boolean
-	return internetReady(router)
+function Network.internetReady(world: any, routerId: string): boolean
+	return NetworkPath.internetReady(world, routerId)
 end
 
 return Network

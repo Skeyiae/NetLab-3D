@@ -52,15 +52,16 @@ function SessionService.start(self: any, player: any, levelId: string, mode: str
 	if not hostId then
 		return result(false, nil, "Duduk di kursi sebelum memulai level", nil)
 	end
+	local world = World.new(levelId, hostId)
 	local session = {
 		levelId = levelId,
 		mode = mode,
 		startedAt = self.now(),
-		world = World.new(levelId, hostId),
+		world = world,
 		loggedIn = {} :: { [string]: boolean },
 		errors = 0,
 		hintsUsed = 0,
-		cables = {} :: { { a: string, b: string } },
+		cables = world.cables,
 		reset = { held = false, poweredAt = nil :: number?, heldAtPower = false },
 	}
 	self.sessions[userId] = session

@@ -31,13 +31,14 @@ export type Router = {
 	nat: { { chain: string, outInterface: string, action: string, disabled: boolean? } },
 	users: { [string]: { password: string, group: string, disabled: boolean? } },
 }
-export type World = { levelId: string, routers: { [string]: Router }, hosts: { [string]: Host }, events: { [string]: boolean } }
+export type Cable = { a: string, b: string }
+export type World = { levelId: string, routers: { [string]: Router }, hosts: { [string]: Host }, cables: { Cable }, events: { [string]: boolean } }
 
 local World = {}
 
-local function makeRouter(): Router
+local function makeRouter(routerId: string): Router
 	return {
-		id = "r1",
+		id = routerId,
 		identity = "MikroTik",
 		interfaces = {
 			ether1 = { name = "ether1", enabled = true },
@@ -58,7 +59,7 @@ local function makeRouter(): Router
 end
 
 function World.blankRouter(): Router
-	return makeRouter()
+	return makeRouter("r1")
 end
 
 local function addAddress(router: Router, cidr: string, interfaceName: string)
@@ -66,7 +67,7 @@ local function addAddress(router: Router, cidr: string, interfaceName: string)
 end
 
 function World.defaultRouter(): Router
-	local router = makeRouter()
+	local router = makeRouter("r1")
 	addAddress(router, "192.168.88.1/24", "ether2")
 	table.insert(router.nat, { chain = "srcnat", outInterface = "ether1", action = "masquerade" })
 	return router
@@ -83,13 +84,36 @@ local function l3Baseline(router: Router)
 	table.insert(router.nat, { chain = "srcnat", outInterface = "ether1_internet", action = "masquerade" })
 end
 
+local function newHost(hostId: string, mode: "static" | "dhcp"): Host
+	return { id = hostId, kind = "pc", mode = mode, dns = {} }
+end
+
+local function addPeerHost(world: World, hostId: string)
+	local peerId = hostId
+	if world.hosts[peerId] then
+		peerId ..= "-peer"
+	end
+	world.hosts[peerId] = newHost(peerId, "static")
+end
+
 function World.new(levelId: string, hostId: string): World
-	local router = makeRouter()
-	local host: Host = { id = hostId, kind = "pc", mode = if levelId == "L4" then "dhcp" else "static", dns = {} }
+	local router = makeRouter("r1")
+	local world: World = {
+		levelId = levelId,
+		routers = { r1 = router },
+		hosts = { [hostId] = newHost(hostId, if levelId == "L4" then "dhcp" else "static") },
+		cables = {},
+		events = {},
+	}
 	if levelId == "L4" then
 		l3Baseline(router)
+	elseif levelId == "L2A" then
+		addPeerHost(world, "pcB")
+	elseif levelId == "L2B" then
+		world.routers.r2 = makeRouter("r2")
+		addPeerHost(world, "pc2")
 	end
-	return { levelId = levelId, routers = { r1 = router }, hosts = { [hostId] = host }, events = {} }
+	return world
 end
 
 function World.findAddress(router: Router, ip: string): Address?

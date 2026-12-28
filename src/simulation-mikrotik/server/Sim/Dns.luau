@@ -35,10 +35,10 @@ function Dns.resolve(world: any, from: string, name: string): (string?, string?)
 	if not validServer then
 		return nil, "timeout"
 	end
-	if host and not Network.internetReady(world.routers.r1) then
+	if host and not Network.internetReady(world, "r1") then
 		return nil, "timeout"
 	end
-	if router and not Network.internetReady(router) then
+	if router and not Network.internetReady(world, from) then
 		return nil, "timeout"
 	end
 	return target, nil
