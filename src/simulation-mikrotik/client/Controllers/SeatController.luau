@@ -276,7 +276,15 @@ function SeatController.start(): ()
 	end
 	player.CharacterAdded:Connect(function(character: Model)
 		if seated then
-			hideCharacter(character)
+			task.spawn(function()
+				local humanoid = character:WaitForChild("Humanoid", 10)
+				local root = character:WaitForChild("HumanoidRootPart", 10)
+				if humanoid and root and player.Character == character and seated then
+					onStanding()
+				else
+					restoreCharacter()
+				end
+			end)
 		else
 			restoreCharacter()
 		end

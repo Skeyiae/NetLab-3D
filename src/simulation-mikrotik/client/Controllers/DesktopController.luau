@@ -1,5 +1,6 @@
 --!strict
 local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
 local UIKit = require(script.Parent.Parent.UI.UIKit)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local DesktopShell = require(script.Parent.DesktopShell)
@@ -24,6 +25,30 @@ local focusOrder = 10
 local seatController: SeatApi? = nil
 local guideController: GuideApi? = nil
 local tabletOpen = false
+local topbarRequest = 0
+
+-- TopbarEnabled also hides Roblox CoreGui such as chat, inventory, and the player list.
+local function setTopbarEnabled(enabled: boolean)
+	topbarRequest += 1
+	local request = topbarRequest
+	task.spawn(function()
+		local attempts = 0
+		while request == topbarRequest do
+			local ok = pcall(function()
+				StarterGui:SetCore("TopbarEnabled", enabled)
+			end)
+			if ok then return end
+			attempts += 1
+			if not enabled and attempts >= 8 then
+				if request == topbarRequest then
+					setTopbarEnabled(true)
+				end
+				return
+			end
+			task.wait(if attempts < 4 then 0.25 else 1)
+		end
+	end)
+end
 
 local apps: { App } = {
 	{ id = "terminal", name = "Terminal MikroTik", icon = ">_", desktopLabel = "Terminal", taskbarLabel = "Terminal", render = TerminalApp.render },
@@ -122,12 +147,17 @@ end
 local function buildDesktop()
 	if not screenGui then
 		local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
-		screenGui = Instance.new("ScreenGui")
-		screenGui.Name = "NetLabDesktop"
-		screenGui.ResetOnSpawn = false
-		screenGui.DisplayOrder = 5
-		screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-		screenGui.Parent = playerGui
+		local createdGui = Instance.new("ScreenGui")
+		createdGui.Name = "NetLabDesktop"
+		createdGui.ResetOnSpawn = false
+		createdGui.IgnoreGuiInset = true
+		createdGui.DisplayOrder = 5
+		createdGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		createdGui.Destroying:Connect(function()
+			setTopbarEnabled(true)
+		end)
+		createdGui.Parent = playerGui
+		screenGui = createdGui
 	end
 	if shell then shell.root:Destroy() end
 	activeWindows = {}
@@ -174,13 +204,24 @@ end
 
 function DesktopController.setSeated(seated: boolean, number: number?): ()
 	if seated then
-		seatNumber = number or seatNumber
-		buildDesktop()
-		if shell and screenGui and seatController then
-			RollNumberLoginController.open(screenGui, shell.root, seatController)
+		setTopbarEnabled(false)
+		local ok, failure = pcall(function()
+			seatNumber = number or seatNumber
+			buildDesktop()
+			if shell and screenGui and seatController then
+				RollNumberLoginController.open(screenGui, shell.root, seatController)
+			end
+		end)
+		if not ok then
+			setTopbarEnabled(true)
+			pcall(function()
+				DesktopController.setSeated(false, nil)
+			end)
+			warn("[NetLab] Computer UI failed to open: " .. tostring(failure))
 		end
 		return
 	end
+	setTopbarEnabled(true)
 	RollNumberLoginController.close()
 	clearWindows()
 	tabletOpen = false
@@ -195,6 +236,11 @@ function DesktopController.setSeated(seated: boolean, number: number?): ()
 	end
 end
 
-function DesktopController.start(): () end
+function DesktopController.start(): ()
+	local player = Players.LocalPlayer
+	player.CharacterRemoving:Connect(function()
+		DesktopController.setSeated(false, nil)
+	end)
+end
 
 return DesktopController

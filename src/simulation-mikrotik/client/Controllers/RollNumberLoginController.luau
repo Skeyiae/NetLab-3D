@@ -106,7 +106,8 @@ function RollNumberLoginController.open(parent: ScreenGui, desktopRoot: Frame, s
 	desktopRoot.Visible = false
 
 	local overlay = UIKit.frame(parent, "RollNumberLogin", {
-		Size = UDim2.fromScale(1, 1),
+		Position = UDim2.fromOffset(0, 36),
+		Size = UDim2.new(1, 0, 1, -36),
 		BackgroundColor3 = Theme.Background,
 		BackgroundTransparency = 0.08,
 		ZIndex = 20,
