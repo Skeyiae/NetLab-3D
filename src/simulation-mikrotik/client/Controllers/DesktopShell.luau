@@ -157,40 +157,42 @@ end
 function DesktopShell.build(parent: ScreenGui, seatNumber: number, apps: { AppItem }, actions: Actions): View
 	local viewport = viewportSize()
 	local compact = viewport.X < 700 or viewport.Y < 500 or viewport.X / math.max(viewport.Y, 1) < 1.3
+	local compactWide = compact and viewport.X >= 600
 	local root = UIKit.frame(parent, "Desktop", {
-		Size = UDim2.fromScale(1, 1),
+		Position = UDim2.fromOffset(0, 36),
+		Size = UDim2.new(1, 0, 1, -36),
 		BackgroundColor3 = Theme.DesktopBackground,
 	})
 	local wallpaper, stripe = addWallpaper(root)
-	local headerHeight = if compact then 100 else 64
+	local headerHeight = if compactWide then 60 else if compact then 100 else 64
 	local header = UIKit.frame(root, "Topbar", {
 		Size = UDim2.new(1, 0, 0, headerHeight),
 		BackgroundColor3 = Theme.DesktopChrome,
 		BackgroundTransparency = 0.1,
 	})
 	local computer = UIKit.label(header, "Computer", string.format("PC-%02d", seatNumber), {
-		Position = UDim2.new(0, 14, 0, 0),
-		Size = UDim2.new(0, if compact then 112 else 132, 0, 52),
+		Position = if compactWide then UDim2.fromOffset(12, 8) else UDim2.new(0, 14, 0, 0),
+		Size = if compactWide then UDim2.fromOffset(70, 44) else UDim2.new(0, if compact then 112 else 132, 0, 52),
 		TextSize = 16,
 		Font = Enum.Font.BuilderSansBold,
 	})
 	computer.TextTruncate = Enum.TextTruncate.AtEnd
 	local modeLabel = UIKit.label(header, "Mode", "Memeriksa mode...", {
-		Position = UDim2.new(0, if compact then 128 else 156, 0, 0),
-		Size = UDim2.new(0, if compact then 150 else 230, 0, 52),
+		Position = if compactWide then UDim2.fromOffset(86, 8) else UDim2.new(0, if compact then 128 else 156, 0, 0),
+		Size = if compactWide then UDim2.fromOffset(150, 44) else UDim2.new(0, if compact then 150 else 230, 0, 52),
 		TextColor3 = Theme.Muted,
 		TextSize = 14,
 	})
 	modeLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	local book = UIKit.button(header, "Book", "Buku", {
-		Position = if compact then UDim2.new(0, 12, 0, 52) else UDim2.new(1, -238, 0, 10),
+		Position = if compactWide then UDim2.new(1, -220, 0, 8) else if compact then UDim2.new(0, 12, 0, 52) else UDim2.new(1, -238, 0, 10),
 		Size = UDim2.fromOffset(104, 44),
 		BackgroundColor3 = Theme.Line,
 		Visible = false,
 	})
 	book.Activated:Connect(actions.openBook)
 	local stand = UIKit.button(header, "Stand", "Berdiri", {
-		Position = if compact then UDim2.new(1, -116, 0, 52) else UDim2.new(1, -122, 0, 10),
+		Position = if compactWide then UDim2.new(1, -112, 0, 8) else if compact then UDim2.new(1, -116, 0, 52) else UDim2.new(1, -122, 0, 10),
 		Size = UDim2.fromOffset(108, 44),
 		BackgroundColor3 = Theme.Danger,
 	})
@@ -198,7 +200,7 @@ function DesktopShell.build(parent: ScreenGui, seatNumber: number, apps: { AppIt
 
 	local launcher = UIKit.scroll(root, "DesktopIcons", {
 		Position = UDim2.new(0.02, 0, 0, headerHeight + 8),
-		Size = UDim2.new(if compact then 0.56 else 0.19, 0, 1, -(headerHeight + 86)),
+		Size = UDim2.new(if compact then 0.56 else 0.19, 0, 1, -(headerHeight + (if compactWide then 78 else 86))),
 		BackgroundTransparency = 1,
 		ScrollBarThickness = 4,
 	})
@@ -207,7 +209,7 @@ function DesktopShell.build(parent: ScreenGui, seatNumber: number, apps: { AppIt
 	grid.CellSize = if compact then UDim2.fromOffset(76, 72) else UDim2.fromOffset(92, 88)
 	grid.CellPadding = UDim2.fromOffset(8, 8)
 	grid.FillDirection = Enum.FillDirection.Horizontal
-	grid.FillDirectionMaxCells = if compact then 2 else 1
+	grid.FillDirectionMaxCells = if compactWide then 3 else if compact then 2 else 1
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = launcher
 	local icons = {}

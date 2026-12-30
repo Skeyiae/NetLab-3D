@@ -119,8 +119,8 @@ end
 
 function UIKit.appWindow(parent: Instance, name: string, titleText: string, zIndex: number, compact: boolean): (Frame, Frame, TextButton)
 	local window = UIKit.panel(parent, name, {
-		Position = if compact then UDim2.new(0.015, 0, 0.1, 0) else UDim2.fromScale(0.19, 0.14),
-		Size = if compact then UDim2.new(0.97, 0, 0.7, 0) else UDim2.fromScale(0.62, 0.68),
+		Position = if compact then UDim2.new(0.015, 0, 0, 4) else UDim2.fromScale(0.19, 0.14),
+		Size = if compact then UDim2.new(0.97, 0, 1, -8) else UDim2.fromScale(0.62, 0.68),
 		BackgroundColor3 = Theme.Background,
 		ZIndex = zIndex,
 	})
