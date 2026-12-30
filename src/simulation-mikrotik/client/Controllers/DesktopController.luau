@@ -30,8 +30,8 @@ local apps: { App } = {
 	{ id = "settings", name = "Pengaturan Internet", icon = "IP", desktopLabel = "Pengaturan", taskbarLabel = "Pengaturan", render = SettingsApp.render },
 	{ id = "cmd", name = "CMD", icon = "C:\\", desktopLabel = "CMD", taskbarLabel = "CMD", render = CmdApp.render },
 	{ id = "browser", name = "Browser", icon = "WEB", desktopLabel = "Browser", taskbarLabel = "Browser", render = BrowserApp.render },
-	{ id = "netbox", name = "NetBox", icon = "RB", desktopLabel = "NetBox", taskbarLabel = "NetBox", render = function(container: Frame, _context: AppContext)
-		NetBoxApp.render(container)
+	{ id = "netbox", name = "NetBox", icon = "RB", desktopLabel = "NetBox", taskbarLabel = "NetBox", render = function(container: Frame, context: AppContext)
+		NetBoxApp.render(container, context)
 	end },
 }
 

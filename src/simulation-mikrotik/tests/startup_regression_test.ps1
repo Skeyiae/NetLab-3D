@@ -67,6 +67,11 @@ $cmdApp = Read-LuauSource "src\simulation-mikrotik\client\Controllers\Apps\CmdAp
 $settingsApp = Read-LuauSource "src\simulation-mikrotik\client\Controllers\Apps\SettingsApp.luau"
 $terminalApp = Read-LuauSource "src\simulation-mikrotik\client\Controllers\Apps\TerminalApp.luau"
 $netBoxApp = Read-LuauSource "src\simulation-mikrotik\client\Controllers\Apps\NetBoxApp.luau"
+$netBoxIcons = Read-LuauSource "src\simulation-mikrotik\client\Controllers\Apps\NetBoxIcons.luau"
+$netBoxLogin = Read-LuauSource "src\simulation-mikrotik\client\Controllers\Apps\NetBoxLogin.luau"
+$netBoxPages = Read-LuauSource "src\simulation-mikrotik\client\Controllers\Apps\NetBoxPages.luau"
+$netBoxTerminal = Read-LuauSource "src\simulation-mikrotik\client\Controllers\Apps\NetBoxTerminal.luau"
+$netBoxUi = Read-LuauSource "src\simulation-mikrotik\client\Controllers\Apps\NetBoxUi.luau"
 $rollNumberLogin = Read-LuauSource "src\simulation-mikrotik\client\Controllers\RollNumberLoginController.luau"
 $netBridge = Read-LuauSource "src\simulation-mikrotik\client\Net\NetBridge.luau"
 
@@ -122,10 +127,34 @@ Assert-Contains $desktopController 'UIKit.appWindow(currentShell.root' "desktop 
 Assert-Contains $uiKit 'Position = if compact then UDim2.new(0.015, 0, 0.1, 0)' "compact app windows leave room for the mobile taskbar"
 Assert-Contains $uiKit 'Size = UDim2.fromOffset(44, 44)' "shared window close control meets the touch target"
 Assert-Contains $uiKit 'minSize.MinSize = Vector2.new(280, 220)' "app windows preserve a usable minimum size"
+Assert-Contains $uiKit 'constraint.MinSize = Vector2.new(44, 44)' "shared buttons meet the minimum touch target"
 Assert-Contains $settingsApp 'Size = UDim2.new(1, 0, 1, -104)' "settings form scrolls above its fixed footer on small screens"
 foreach ($appSource in @($browserApp, $cmdApp, $settingsApp, $terminalApp, $netBoxApp)) {
 	Assert-Contains $appSource 'UIKit.' "each desktop app uses shared UIKit controls"
 }
+Assert-Contains $desktopController 'NetBoxApp.render(container, context)' "NetBox receives the active workstation context"
+Assert-Contains $netBoxApp 'return viewport.X < 700 or viewport.Y < 500' "NetBox detects compact PC and mobile viewports"
+Assert-Contains $netBoxApp '"MobileMenu"' "compact workspace exposes its horizontal menu"
+Assert-Contains $netBoxApp 'ScrollingDirection = Enum.ScrollingDirection.X' "compact menu remains reachable by horizontal scrolling"
+Assert-Contains $netBoxApp 'Size = if compact then UDim2.fromOffset(132, 48)' "compact menu entries keep touch-sized controls"
+Assert-Contains $netBoxPages 'NetBoxTerminal.render(container)' "NetBox workspace routes to the RouterOS terminal view"
+Assert-Contains $netBoxIcons 'UIKit.frame(parent, "Glyph_" .. kind' "NetBox icons are drawn from code glyphs"
+foreach ($netBoxSource in @($netBoxApp, $netBoxIcons, $netBoxLogin, $netBoxPages, $netBoxTerminal, $netBoxUi)) {
+	if ($netBoxSource -match 'rbxasset|ImageLabel|ImageButton|com\.mikrotik') {
+		throw "FAIL: NetBox must not embed image assets or the official MikroTik logo."
+	}
+}
+$script:passed++
+Write-Host "PASS: NetBox uses code-drawn icons without embedded image assets"
+Assert-Contains $netBoxLogin '"LoginCompactScroll"' "compact login stacks scrollable connection and neighbor panels"
+Assert-Contains $netBoxLogin '"Neighbors"' "NetBox login includes the M1 neighbor list"
+Assert-Contains $netBoxLogin 'kind = "login", routerId = "r1", hostId = "pc" .. tostring(context.seatNumber)' "NetBox login uses the active workstation over the existing M1 login action"
+Assert-Contains $netBoxPages 'gui("ip address", "add"' "Quick Set writes addresses through an existing M1 GUI action"
+Assert-Contains $netBoxPages 'gui("ip route", "add"' "route form uses an existing M1 GUI action"
+Assert-Contains $netBoxPages 'gui("ip dns", "set"' "DNS form uses an existing M1 GUI action"
+Assert-Contains $netBoxPages 'gui("interface", if enabled then "disable" else "enable"' "interface toggles use existing M1 controls"
+Assert-Contains $netBoxTerminal 'local COMMANDS = {' "NetBox terminal offers real RouterOS command chips"
+Assert-Contains $netBoxUi 'TextSize = 14' "NetBox tables and fields preserve minimum readable text"
 if ($rollNumberLogin.Contains("TextBox")) {
 	throw "FAIL: roll-number login must not provide free-text input."
 }
