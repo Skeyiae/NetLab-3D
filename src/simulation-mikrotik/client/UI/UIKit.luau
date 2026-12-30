@@ -117,6 +117,48 @@ function UIKit.panel(parent: Instance, name: string, props: { [string]: any }?):
 	return object
 end
 
+function UIKit.appWindow(parent: Instance, name: string, titleText: string, zIndex: number, compact: boolean): (Frame, Frame, TextButton)
+	local window = UIKit.panel(parent, name, {
+		Position = if compact then UDim2.new(0.015, 0, 0.1, 0) else UDim2.fromScale(0.19, 0.14),
+		Size = if compact then UDim2.new(0.97, 0, 0.7, 0) else UDim2.fromScale(0.62, 0.68),
+		BackgroundColor3 = Theme.Background,
+		ZIndex = zIndex,
+	})
+	window.ClipsDescendants = true
+	local minSize = Instance.new("UISizeConstraint")
+	minSize.MinSize = Vector2.new(280, 220)
+	minSize.MaxSize = Vector2.new(1600, 1000)
+	minSize.Parent = window
+
+	local titleBar = UIKit.frame(window, "TitleBar", {
+		Size = UDim2.new(1, 0, 0, 52),
+		BackgroundColor3 = Theme.WindowTitle,
+		ZIndex = zIndex + 1,
+	})
+	local title = UIKit.label(titleBar, "Title", titleText, {
+		Position = UDim2.new(0, 16, 0, 0),
+		Size = UDim2.new(1, -76, 1, 0),
+		TextSize = 16,
+		ZIndex = zIndex + 2,
+	})
+	title.TextTruncate = Enum.TextTruncate.AtEnd
+	local close = UIKit.button(titleBar, "Close", "×", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -4, 0, 4),
+		Size = UDim2.fromOffset(44, 44),
+		BackgroundColor3 = Theme.Danger,
+		TextSize = 18,
+		ZIndex = zIndex + 2,
+	})
+	local body = UIKit.frame(window, "Body", {
+		Position = UDim2.fromOffset(0, 52),
+		Size = UDim2.new(1, 0, 1, -52),
+		BackgroundColor3 = Theme.Background,
+		ZIndex = zIndex + 1,
+	})
+	return window, body, close
+end
+
 function UIKit.addPadding(instance: GuiObject, left: number?, right: number?, top: number?, bottom: number?): UIPadding
 	local padding = Instance.new("UIPadding")
 	padding.PaddingLeft = UDim.new(0, left or 12)

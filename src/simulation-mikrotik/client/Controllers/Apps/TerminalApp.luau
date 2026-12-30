@@ -23,7 +23,7 @@ function TerminalApp.render(container: Frame, _context: Context): ()
 	container.BackgroundColor3 = Theme.TerminalBackground
 	local output = UIKit.scroll(container, "TerminalOutput", {
 		Position = UDim2.fromScale(0, 0),
-		Size = UDim2.new(1, 0, 0.78, 0),
+		Size = UDim2.new(1, 0, 1, -60),
 		BackgroundColor3 = Theme.TerminalBackground,
 	})
 	local padding = Instance.new("UIPadding")
@@ -42,20 +42,20 @@ function TerminalApp.render(container: Frame, _context: Context): ()
 	end)
 	append(output, "RouterOS console — masukkan perintah.")
 	local controls = UIKit.frame(container, "InputRow", {
-		Position = UDim2.new(0, 0, 0.8, 0),
-		Size = UDim2.new(1, 0, 0.18, 0),
+		Position = UDim2.new(0, 0, 1, -52),
+		Size = UDim2.new(1, 0, 0, 44),
 		BackgroundTransparency = 1,
 	})
 	local input = UIKit.box(controls, "CommandInput", "[admin@MikroTik] >", {
 		Position = UDim2.fromScale(0, 0),
-		Size = UDim2.new(0.78, -6, 1, 0),
+		Size = UDim2.new(0.78, -6, 0, 44),
 		BackgroundColor3 = Theme.TerminalBackground,
 		TextColor3 = Theme.TerminalText,
 		Font = Theme.MonoFont,
 	})
 	local send = UIKit.button(controls, "Send", "Kirim", {
 		Position = UDim2.new(0.79, 0, 0, 0),
-		Size = UDim2.new(0.21, 0, 1, 0),
+		Size = UDim2.new(0.21, 0, 0, 44),
 	})
 	local busy = false
 	local function submit()

@@ -36,29 +36,32 @@ end
 function SettingsApp.render(container: Frame, context: Context): ()
 	local state: FormState = { mode = "dhcp", ip = "", mask = "", gateway = "", dns1 = "", dns2 = "" }
 	local saved: FormState = table.clone(state)
-	local header = UIKit.label(container, "ConnectionStatus", "Kabel: —    MAC: —", {
-		Position = UDim2.new(0.03, 0, 0.01, 0),
-		Size = UDim2.new(0.94, 0, 0.08, 0),
-		TextColor3 = Theme.Muted,
-	})
-	local modeRow = UIKit.frame(container, "ModeRow", {
-		Position = UDim2.new(0.03, 0, 0.1, 0),
-		Size = UDim2.new(0.94, 0, 0.11, 0),
+	local content = UIKit.scroll(container, "SettingsContent", {
+		Position = UDim2.new(0, 0, 0, 0),
+		Size = UDim2.new(1, 0, 1, -104),
 		BackgroundTransparency = 1,
+		ScrollBarThickness = 6,
 	})
-	UIKit.label(modeRow, "ModeTitle", "IPv4", { Size = UDim2.new(0.16, 0, 1, 0) })
+	UIKit.addPadding(content, 12, 12, 8, 8)
+	UIKit.vertical(content, 6)
+	UIKit.label(content, "ConnectionStatus", "IPv4  |  Kabel: —    MAC: —", {
+		Size = UDim2.new(1, 0, 0, 32),
+		TextColor3 = Theme.Muted,
+		TextSize = 14,
+		LayoutOrder = 1,
+	})
+	local modeRow = UIKit.frame(content, "ModeRow", {
+		Size = UDim2.new(1, 0, 0, 48),
+		BackgroundTransparency = 1,
+		LayoutOrder = 2,
+	})
 	local dhcp = UIKit.button(modeRow, "Dhcp", "Otomatis (DHCP)", {
-		Position = UDim2.new(0.18, 0, 0, 0),
-		Size = UDim2.new(0.4, -6, 1, 0),
+		Position = UDim2.new(0, 0, 0, 0),
+		Size = UDim2.new(0.5, -4, 0, 44),
 	})
 	local static = UIKit.button(modeRow, "Static", "Manual (Statis)", {
-		Position = UDim2.new(0.6, 0, 0, 0),
-		Size = UDim2.new(0.4, 0, 1, 0),
-	})
-	local form = UIKit.frame(container, "Fields", {
-		Position = UDim2.new(0.03, 0, 0.23, 0),
-		Size = UDim2.new(0.94, 0, 0.57, 0),
-		BackgroundTransparency = 1,
+		Position = UDim2.new(0.5, 4, 0, 0),
+		Size = UDim2.new(0.5, -4, 0, 44),
 	})
 	local fields: { [string]: TextBox } = {}
 	local fieldInfo = {
@@ -69,28 +72,33 @@ function SettingsApp.render(container: Frame, context: Context): ()
 		{ key = "dns2", label = "DNS 2", placeholder = "8.8.4.4" },
 	}
 	for index, info in fieldInfo do
-		local y = (index - 1) * 0.2
-		UIKit.label(form, info.key .. "Label", info.label, {
-			Position = UDim2.new(0, 0, y, 0),
-			Size = UDim2.new(0.31, -8, 0.18, 0),
+		local row = UIKit.frame(content, info.key .. "Row", {
+			Size = UDim2.new(1, 0, 0, 48),
+			BackgroundTransparency = 1,
+			LayoutOrder = index + 2,
 		})
-		fields[info.key] = UIKit.box(form, info.key, info.placeholder, {
-			Position = UDim2.new(0.32, 0, y, 0),
-			Size = UDim2.new(0.68, 0, 0.18, 0),
+		UIKit.label(row, info.key .. "Label", info.label, {
+			Position = UDim2.new(0, 0, 0, 0),
+			Size = UDim2.new(0.32, -6, 1, 0),
+		})
+		fields[info.key] = UIKit.box(row, info.key, info.placeholder, {
+			Position = UDim2.new(0.32, 0, 0, 0),
+			Size = UDim2.new(0.68, 0, 1, 0),
 		})
 	end
 	local status = UIKit.label(container, "Status", "", {
-		Position = UDim2.new(0.03, 0, 0.81, 0),
-		Size = UDim2.new(0.94, 0, 0.08, 0),
+		Position = UDim2.new(0.03, 0, 1, -94),
+		Size = UDim2.new(0.94, 0, 0, 36),
 		TextColor3 = Theme.Muted,
+		TextSize = 14,
 	})
 	local save = UIKit.button(container, "Save", "Simpan", {
-		Position = UDim2.new(0.52, 0, 0.9, 0),
-		Size = UDim2.new(0.23, 0, 0.09, 0),
+		Position = UDim2.new(0.52, 0, 1, -50),
+		Size = UDim2.new(0.23, 0, 0, 44),
 	})
 	local cancel = UIKit.button(container, "Cancel", "Batal", {
-		Position = UDim2.new(0.77, 0, 0.9, 0),
-		Size = UDim2.new(0.2, 0, 0.09, 0),
+		Position = UDim2.new(0.77, 0, 1, -50),
+		Size = UDim2.new(0.2, 0, 0, 44),
 		BackgroundColor3 = Theme.Line,
 	})
 	local function copyFields(target: FormState)

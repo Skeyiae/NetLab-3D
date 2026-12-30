@@ -9,8 +9,8 @@ type Context = { seatNumber: number }
 function CmdApp.render(container: Frame, context: Context): ()
 	container.BackgroundColor3 = Theme.TerminalBackground
 	local output = UIKit.scroll(container, "CmdOutput", {
-		Position = UDim2.fromScale(0.02, 0.03),
-		Size = UDim2.new(0.96, 0, 0.75, 0),
+		Position = UDim2.new(0.02, 0, 0, 8),
+		Size = UDim2.new(0.96, 0, 1, -68),
 		BackgroundColor3 = Theme.TerminalBackground,
 	})
 	local layout = Instance.new("UIListLayout")
@@ -33,13 +33,13 @@ function CmdApp.render(container: Frame, context: Context): ()
 	end
 	append("Microsoft Windows [NetLab]")
 	local input = UIKit.box(container, "Command", "C:\\Users\\murid>", {
-		Position = UDim2.new(0.02, 0, 0.82, 0),
-		Size = UDim2.new(0.76, -8, 0.14, 0),
+		Position = UDim2.new(0.02, 0, 1, -54),
+		Size = UDim2.new(0.76, -8, 0, 44),
 		Font = Theme.MonoFont,
 	})
 	local send = UIKit.button(container, "Run", "Kirim", {
-		Position = UDim2.new(0.8, 0, 0.82, 0),
-		Size = UDim2.new(0.18, 0, 0.14, 0),
+		Position = UDim2.new(0.8, 0, 1, -54),
+		Size = UDim2.new(0.18, 0, 0, 44),
 	})
 	local busy = false
 	local function submit()
