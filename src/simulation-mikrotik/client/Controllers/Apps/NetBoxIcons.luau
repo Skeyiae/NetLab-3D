@@ -1,11 +1,29 @@
 --!strict
 local UIKit = require(script.Parent.Parent.Parent.UI.UIKit)
 local Theme = require(script.Parent.Parent.Parent.UI.Theme)
+local NetBoxIconAssets = require(script.Parent.Parent.Parent.UI.NetBoxIconAssets)
 
 local NetBoxIcons = {}
+local IMAGE_BY_KIND: { [string]: string } = {
+	addresses = NetBoxIconAssets.IP,
+	routes = NetBoxIconAssets.IP,
+	dns = NetBoxIconAssets.IP,
+	terminal = NetBoxIconAssets.NewTerminal,
+}
 
-function NetBoxIcons.draw(parent: Instance, kind: string, size: number): Frame
-
+function NetBoxIcons.draw(parent: Instance, kind: string, size: number): GuiObject
+	local image = IMAGE_BY_KIND[kind]
+	if image then
+		local icon = Instance.new("ImageLabel")
+		icon.Name = "Glyph_" .. kind
+		icon.BackgroundTransparency = 1
+		icon.BorderSizePixel = 0
+		icon.Image = image
+		icon.ScaleType = Enum.ScaleType.Fit
+		icon.Size = UDim2.fromOffset(size, size)
+		icon.Parent = parent
+		return icon
+	end
 	local root = UIKit.frame(parent, "Glyph_" .. kind, {
 		Size = UDim2.fromOffset(size, size),
 		BackgroundTransparency = 1,

@@ -62,6 +62,7 @@ $seatController = Read-LuauSource "src\simulation-mikrotik\client\Controllers\Se
 $desktopController = Read-LuauSource "src\simulation-mikrotik\client\Controllers\DesktopController.luau"
 $desktopShell = Read-LuauSource "src\simulation-mikrotik\client\Controllers\DesktopShell.luau"
 $uiKit = Read-LuauSource "src\simulation-mikrotik\client\UI\UIKit.luau"
+$iconAssets = Read-LuauSource "src\simulation-mikrotik\client\UI\NetBoxIconAssets.luau"
 $browserApp = Read-LuauSource "src\simulation-mikrotik\client\Controllers\Apps\BrowserApp.luau"
 $cmdApp = Read-LuauSource "src\simulation-mikrotik\client\Controllers\Apps\CmdApp.luau"
 $settingsApp = Read-LuauSource "src\simulation-mikrotik\client\Controllers\Apps\SettingsApp.luau"
@@ -138,14 +139,18 @@ Assert-Contains $netBoxApp '"MobileMenu"' "compact workspace exposes its horizon
 Assert-Contains $netBoxApp 'ScrollingDirection = Enum.ScrollingDirection.X' "compact menu remains reachable by horizontal scrolling"
 Assert-Contains $netBoxApp 'Size = if compact then UDim2.fromOffset(132, 48)' "compact menu entries keep touch-sized controls"
 Assert-Contains $netBoxPages 'NetBoxTerminal.render(container)' "NetBox workspace routes to the RouterOS terminal view"
-Assert-Contains $netBoxIcons 'UIKit.frame(parent, "Glyph_" .. kind' "NetBox icons are drawn from code glyphs"
+Assert-Contains $netBoxIcons 'local image = IMAGE_BY_KIND[kind]' "NetBox menu entries resolve the correct inventory icon"
+Assert-Contains $iconAssets 'NewTerminal = "rbxassetid://104416969403548"' "NetBox Terminal uses the owner-uploaded terminal icon"
+Assert-Contains $iconAssets 'IP = "rbxassetid://81305734895947"' "NetBox IP menus use the owner-uploaded IP icon"
+Assert-Contains $netBoxIcons 'terminal = NetBoxIconAssets.NewTerminal' "NetBox maps the terminal icon to its existing Terminal menu"
+Assert-Contains $netBoxIcons 'addresses = NetBoxIconAssets.IP' "NetBox maps the IP icon to its existing IP menus"
 foreach ($netBoxSource in @($netBoxApp, $netBoxIcons, $netBoxLogin, $netBoxPages, $netBoxTerminal, $netBoxUi)) {
-	if ($netBoxSource -match 'rbxasset|ImageLabel|ImageButton|com\.mikrotik') {
-		throw "FAIL: NetBox must not embed image assets or the official MikroTik logo."
+	if ($netBoxSource -match 'com\.mikrotik') {
+		throw "FAIL: NetBox must not embed the official MikroTik logo."
 	}
 }
 $script:passed++
-Write-Host "PASS: NetBox uses code-drawn icons without embedded image assets"
+Write-Host "PASS: NetBox uses original router art and approved inventory icons without an official logo"
 Assert-Contains $netBoxLogin '"LoginCompactScroll"' "compact login stacks scrollable connection and neighbor panels"
 Assert-Contains $netBoxLogin '"Neighbors"' "NetBox login includes the M1 neighbor list"
 Assert-Contains $netBoxLogin 'kind = "login", routerId = "r1", hostId = "pc" .. tostring(context.seatNumber)' "NetBox login uses the active workstation over the existing M1 login action"
