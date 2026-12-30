@@ -24,6 +24,20 @@ function NetBridge.invokeStudioSeat(payload: { action: string, seatNumber: numbe
 	return { ok = false, error = "Tidak dapat menghubungi layanan kursi" }
 end
 
+function NetBridge.setRollNumber(rollNumber: number): BridgeResult
+	local found = remote("SetRollNumber")
+	if not found or not found:IsA("RemoteFunction") then
+		return { ok = false, error = "Layanan nomor absen belum siap." }
+	end
+	local ok, result = pcall(function()
+		return found:InvokeServer(rollNumber)
+	end)
+	if ok and typeof(result) == "table" then
+		return result :: BridgeResult
+	end
+	return { ok = false, error = "Tidak dapat menghubungi layanan nomor absen." }
+end
+
 function NetBridge.getGuidePage(levelId: string, page: number): BridgeResult
 	local found = remote("GetGuidePage")
 	if not found or not found:IsA("RemoteFunction") then

@@ -59,6 +59,9 @@ $classroom = Read-LuauSource "src\simulation-mikrotik\server\Studio\Classroom.lu
 $seatService = Read-LuauSource "src\simulation-mikrotik\server\Services\SeatService.luau"
 $seatPrompts = Read-LuauSource "src\simulation-mikrotik\server\Studio\SeatPrompts.luau"
 $seatController = Read-LuauSource "src\simulation-mikrotik\client\Controllers\SeatController.luau"
+$desktopController = Read-LuauSource "src\simulation-mikrotik\client\Controllers\DesktopController.luau"
+$rollNumberLogin = Read-LuauSource "src\simulation-mikrotik\client\Controllers\RollNumberLoginController.luau"
+$netBridge = Read-LuauSource "src\simulation-mikrotik\client\Net\NetBridge.luau"
 
 Assert-StartsWith $server "--!strict" "server entrypoint is valid UTF-8 and starts with strict mode"
 Assert-StartsWith $client "--!strict" "client entrypoint is valid UTF-8 and starts with strict mode"
@@ -82,6 +85,21 @@ Assert-Contains $seatController 'seat:Sit(humanoid)' "client creates its authori
 Assert-Contains $seatController 'humanoid.Sit = false' "client releases the local seat when the server reports standing"
 Assert-Contains $seatController 'onSeated(payload.seatNumber)' "client switches to seated mode from the server event"
 Assert-Contains $seatController 'onStanding()' "client exits seated mode from the server event"
+Assert-Ordered $desktopController 'buildDesktop()' 'RollNumberLoginController.open(screenGui, desktopRoot' "sitting builds the desktop behind the roll-number login"
+Assert-Ordered $rollNumberLogin 'desktopRoot.Visible = false' 'submit(function()' "desktop stays hidden until the server accepts a roll number"
+Assert-Ordered $rollNumberLogin 'submit(function()' 'desktopRoot.Visible = true' "desktop opens only after the server accepts the roll number"
+Assert-Contains $rollNumberLogin 'desktopRoot.Visible = true' "accepted login reveals the desktop"
+Assert-Contains $desktopController 'RollNumberLoginController.close()' "standing closes the roll-number login UI"
+Assert-Contains $rollNumberLogin 'NetBridge.setRollNumber(number)' "login submits the selected number through the existing server remote"
+Assert-Contains $rollNumberLogin 'Bukan produk resmi MikroTik.' "login shows the independent simulation disclaimer"
+Assert-Contains $rollNumberLogin 'addKey(keypad, "Digit0"' "login provides a numeric keypad"
+Assert-Contains $rollNumberLogin 'Size = UDim2.new(0.32, 0, 0, 44)' "keypad controls meet the minimum touch target"
+Assert-Contains $netBridge 'remote("SetRollNumber")' "network bridge uses the existing SetRollNumber remote"
+if ($rollNumberLogin.Contains("TextBox")) {
+	throw "FAIL: roll-number login must not provide free-text input."
+}
+$script:passed++
+Write-Host "PASS: roll-number login does not provide free-text input"
 
 $project = Get-Content -Raw (Join-Path $repoRoot "default.project.json") | ConvertFrom-Json
 $serverMapping = $project.tree.ServerScriptService.SimulationMikrotik.PSObject.Properties["`$path"].Value

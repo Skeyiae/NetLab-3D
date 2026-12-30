@@ -8,6 +8,7 @@ local SettingsApp = require(script.Parent.Apps.SettingsApp)
 local CmdApp = require(script.Parent.Apps.CmdApp)
 local BrowserApp = require(script.Parent.Apps.BrowserApp)
 local NetBoxApp = require(script.Parent.Apps.NetBoxApp)
+local RollNumberLoginController = require(script.Parent.RollNumberLoginController)
 
 local DesktopController = {}
 type SeatApi = { stand: () -> () }
@@ -257,7 +258,6 @@ function DesktopController.setModeLabel(text: string): ()
 		modeLabel.TextColor3 = if text == "Mode Belajar" then Theme.Success else Theme.Warning
 	end
 end
-
 function DesktopController.setTabletOpen(open: boolean): ()
 	if not desktopRoot then return end
 	tabletOpen = open
@@ -271,13 +271,14 @@ function DesktopController.setTabletOpen(open: boolean): ()
 		window.Visible = not open
 	end
 end
-
 function DesktopController.setSeated(seated: boolean, number: number?): ()
 	if seated then
 		seatNumber = number or seatNumber
 		buildDesktop()
+		if desktopRoot and screenGui and seatController then RollNumberLoginController.open(screenGui, desktopRoot, seatController) end
 		return
 	end
+	RollNumberLoginController.close()
 	clearWindows()
 	tabletOpen = false
 	iconButtons = {}
@@ -294,7 +295,6 @@ function DesktopController.setSeated(seated: boolean, number: number?): ()
 		screenGui = nil
 	end
 end
-
 function DesktopController.start(): () end
 
 return DesktopController
