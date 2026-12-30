@@ -77,20 +77,33 @@ local function restoreCharacter()
 	hiddenParts = {}
 end
 
-local function findCameraPoint(number: number): BasePart?
+local function findSeatModel(number: number): Model?
 	local existing = Workspace:FindFirstChild("ModelMikrotik")
 	if existing then
 		for _, descendant in existing:GetDescendants() do
 			if descendant:IsA("Model") and descendant:GetAttribute("SeatNumber") == number then
-				local point = descendant:FindFirstChild("CameraPoint")
-				if point and point:IsA("BasePart") then return point end
+				local seat = descendant:FindFirstChild("Chair")
+				if seat and seat:IsA("Seat") and seat:GetAttribute("SeatNumber") == number then return descendant end
 			end
 		end
 	end
 	local classroom = Workspace:FindFirstChild("NetLabClassroom")
 	local workstations = classroom and classroom:FindFirstChild("Workstations")
 	local workstation = workstations and workstations:FindFirstChild(string.format("Workstation_%02d", number))
-	local point = workstation and workstation:FindFirstChild("CameraPoint")
+	if workstation and workstation:IsA("Model") and workstation:GetAttribute("SeatNumber") == number then return workstation end
+	return nil
+end
+
+local function findSeat(number: number): Seat?
+	local model = findSeatModel(number)
+	local seat = model and model:FindFirstChild("Chair")
+	if seat and seat:IsA("Seat") and seat:GetAttribute("SeatNumber") == number then return seat end
+	return nil
+end
+
+local function findCameraPoint(number: number): BasePart?
+	local model = findSeatModel(number)
+	local point = model and model:FindFirstChild("CameraPoint")
 	if point and point:IsA("BasePart") then return point end
 	return nil
 end
@@ -144,6 +157,13 @@ local function onSeated(number: number)
 	if seated then
 		return
 	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local seat = findSeat(number)
+	if humanoid and seat then
+		-- Seat welds are client-authoritative, so realize the server-confirmed seat locally too.
+		seat:Sit(humanoid)
+	end
 	transitionToken += 1
 	cancelCameraTween()
 	local token = transitionToken
@@ -178,6 +198,11 @@ end
 
 local function onStanding()
 	if not seated then return end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.Sit = false
+	end
 	transitionToken += 1
 	cancelCameraTween()
 	local token = transitionToken
@@ -186,9 +211,7 @@ local function onStanding()
 	if guideController then guideController.forceClose() end
 	if desktopController then desktopController.setSeated(false, nil) end
 	notify()
-	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local target = if root and root:IsA("BasePart") then CFrame.lookAt(root.Position + Vector3.new(0, 1.6, 0), root.Position + Vector3.new(0, 1.6, 0) + root.CFrame.LookVector) else nil
 	if target then
 		tweenCamera(target, token, function()

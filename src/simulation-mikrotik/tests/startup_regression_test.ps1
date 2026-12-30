@@ -56,6 +56,7 @@ $server = Read-LuauSource "src\simulation-mikrotik\server\init.server.luau"
 $client = Read-LuauSource "src\simulation-mikrotik\client\init.client.luau"
 $runtime = Read-LuauSource "src\simulation-mikrotik\server\Studio\StudioRuntime.luau"
 $classroom = Read-LuauSource "src\simulation-mikrotik\server\Studio\Classroom.luau"
+$seatService = Read-LuauSource "src\simulation-mikrotik\server\Services\SeatService.luau"
 $seatPrompts = Read-LuauSource "src\simulation-mikrotik\server\Studio\SeatPrompts.luau"
 $seatController = Read-LuauSource "src\simulation-mikrotik\client\Controllers\SeatController.luau"
 
@@ -70,9 +71,17 @@ Assert-Contains $classroom 'descendant.Name == "Kursi" and findChairMesh(descend
 Assert-Contains $classroom 'Instance.new("Seat")' "existing chair models receive a physical Seat"
 Assert-Contains $classroom 'chairSeat:SetAttribute("SeatNumber", number)' "generated seats receive the attribute required by server registration"
 Assert-Contains $classroom 'Instance.new("ProximityPrompt")' "existing chair seats receive a ProximityPrompt"
+Assert-Contains $seatService 'local MAX_SEAT_NUMBER = 42' "seat service supports the 42 existing chair models"
 Assert-Contains $seatPrompts 'prompt.Triggered:Connect(function(player: Player)' "chair prompts invoke the server sitting flow"
 Assert-Contains $seatPrompts 'changedRemote:FireClient(player, payload)' "sitting state is replicated to the seated player"
+Assert-Ordered $seatPrompts 'seat:Sit(humanoid)' 'fire(player, { seated = true, seatNumber = seatNumber })' "server validates and seats before notifying the client"
+Assert-Contains $seatPrompts 'release(player, true, true)' "standing releases server occupancy and moves the player to the stand point"
+Assert-Contains $seatPrompts 'seat.Occupant.Sit = false' "standing clears the server humanoid seat state"
 Assert-Contains $seatController 'changed.OnClientEvent:Connect(function(payload: any)' "client receives replicated sitting state"
+Assert-Contains $seatController 'seat:Sit(humanoid)' "client creates its authoritative seat weld for the sitting animation"
+Assert-Contains $seatController 'humanoid.Sit = false' "client releases the local seat when the server reports standing"
+Assert-Contains $seatController 'onSeated(payload.seatNumber)' "client switches to seated mode from the server event"
+Assert-Contains $seatController 'onStanding()' "client exits seated mode from the server event"
 
 $project = Get-Content -Raw (Join-Path $repoRoot "default.project.json") | ConvertFrom-Json
 $serverMapping = $project.tree.ServerScriptService.SimulationMikrotik.PSObject.Properties["`$path"].Value
