@@ -8,16 +8,16 @@ type Context = { seatNumber: number }
 
 function BrowserApp.render(container: Frame, context: Context): ()
 	local address = UIKit.box(container, "Address", "Alamat situs *.test", {
-		Position = UDim2.new(0.02, 0, 0.03, 0),
-		Size = UDim2.new(0.76, -8, 0.13, 0),
+		Position = UDim2.new(0.02, 0, 0, 10),
+		Size = UDim2.new(0.76, -8, 0, 44),
 	})
 	local open = UIKit.button(container, "Open", "Buka", {
-		Position = UDim2.new(0.8, 0, 0.03, 0),
-		Size = UDim2.new(0.18, 0, 0.13, 0),
+		Position = UDim2.new(0.8, 0, 0, 10),
+		Size = UDim2.new(0.18, 0, 0, 44),
 	})
 	local page = UIKit.panel(container, "Page", {
-		Position = UDim2.fromScale(0.02, 0.2),
-		Size = UDim2.fromScale(0.96, 0.77),
+		Position = UDim2.new(0.02, 0, 0, 64),
+		Size = UDim2.new(0.96, 0, 1, -74),
 	})
 	local message = UIKit.label(page, "Result", "Masukkan alamat *.test lalu pilih Buka.", {
 		Position = UDim2.fromScale(0.05, 0.08),

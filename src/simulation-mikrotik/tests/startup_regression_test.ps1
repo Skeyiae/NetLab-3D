@@ -60,6 +60,13 @@ $seatService = Read-LuauSource "src\simulation-mikrotik\server\Services\SeatServ
 $seatPrompts = Read-LuauSource "src\simulation-mikrotik\server\Studio\SeatPrompts.luau"
 $seatController = Read-LuauSource "src\simulation-mikrotik\client\Controllers\SeatController.luau"
 $desktopController = Read-LuauSource "src\simulation-mikrotik\client\Controllers\DesktopController.luau"
+$desktopShell = Read-LuauSource "src\simulation-mikrotik\client\Controllers\DesktopShell.luau"
+$uiKit = Read-LuauSource "src\simulation-mikrotik\client\UI\UIKit.luau"
+$browserApp = Read-LuauSource "src\simulation-mikrotik\client\Controllers\Apps\BrowserApp.luau"
+$cmdApp = Read-LuauSource "src\simulation-mikrotik\client\Controllers\Apps\CmdApp.luau"
+$settingsApp = Read-LuauSource "src\simulation-mikrotik\client\Controllers\Apps\SettingsApp.luau"
+$terminalApp = Read-LuauSource "src\simulation-mikrotik\client\Controllers\Apps\TerminalApp.luau"
+$netBoxApp = Read-LuauSource "src\simulation-mikrotik\client\Controllers\Apps\NetBoxApp.luau"
 $rollNumberLogin = Read-LuauSource "src\simulation-mikrotik\client\Controllers\RollNumberLoginController.luau"
 $netBridge = Read-LuauSource "src\simulation-mikrotik\client\Net\NetBridge.luau"
 
@@ -85,7 +92,7 @@ Assert-Contains $seatController 'seat:Sit(humanoid)' "client creates its authori
 Assert-Contains $seatController 'humanoid.Sit = false' "client releases the local seat when the server reports standing"
 Assert-Contains $seatController 'onSeated(payload.seatNumber)' "client switches to seated mode from the server event"
 Assert-Contains $seatController 'onStanding()' "client exits seated mode from the server event"
-Assert-Ordered $desktopController 'buildDesktop()' 'RollNumberLoginController.open(screenGui, desktopRoot' "sitting builds the desktop behind the roll-number login"
+Assert-Ordered $desktopController 'buildDesktop()' 'RollNumberLoginController.open(screenGui, shell.root' "sitting builds the desktop behind the roll-number login"
 Assert-Ordered $rollNumberLogin 'desktopRoot.Visible = false' 'submit(function()' "desktop stays hidden until the server accepts a roll number"
 Assert-Ordered $rollNumberLogin 'submit(function()' 'desktopRoot.Visible = true' "desktop opens only after the server accepts the roll number"
 Assert-Contains $rollNumberLogin 'desktopRoot.Visible = true' "accepted login reveals the desktop"
@@ -95,6 +102,30 @@ Assert-Contains $rollNumberLogin 'Bukan produk resmi MikroTik.' "login shows the
 Assert-Contains $rollNumberLogin 'addKey(keypad, "Digit0"' "login provides a numeric keypad"
 Assert-Contains $rollNumberLogin 'Size = UDim2.new(0.32, 0, 0, 44)' "keypad controls meet the minimum touch target"
 Assert-Contains $netBridge 'remote("SetRollNumber")' "network bridge uses the existing SetRollNumber remote"
+Assert-Contains $desktopShell 'Position = UDim2.new(0.5, 0, 1, -8)' "desktop taskbar is centered at the bottom edge"
+Assert-Contains $desktopShell 'AnchorPoint = Vector2.new(0.5, 1)' "desktop taskbar anchors from its bottom center"
+Assert-Contains $desktopShell 'Position = UDim2.new(0.02, 0, 0, headerHeight + 8)' "desktop app icons stay on the left side"
+Assert-Contains $desktopShell 'grid.FillDirectionMaxCells = if compact then 2 else 1' "desktop icon layout adapts on compact screens"
+Assert-Contains $desktopShell 'local compact = viewport.X < 700 or viewport.Y < 500' "desktop recognizes small mobile viewports"
+Assert-Contains $desktopShell 'TextSize = 14' "desktop app labels meet the minimum readable text size"
+Assert-Contains $desktopShell 'Size = UDim2.new(if compact then 0.96 else 0.68, 0, 0, 60)' "taskbar fits narrow mobile viewports"
+Assert-Contains $desktopShell 'LAB' "taskbar retains its ready status"
+Assert-Contains $desktopController 'shell.bookButton.Visible = text == "Mode Belajar"' "Book stays available only in learn mode"
+Assert-Contains $desktopController 'DesktopShell.addTaskButton' "opening an app adds its taskbar control"
+Assert-Contains $desktopController 'focusWindow(active)' "taskbar controls focus open app windows"
+Assert-Contains $desktopController 'DesktopShell.removeTaskButton(currentShell, id)' "closing an app removes its taskbar control"
+foreach ($appId in @("terminal", "settings", "cmd", "browser", "netbox")) {
+	Assert-Contains $desktopController ('id = "' + $appId + '"') "desktop keeps the $appId app"
+}
+Assert-Contains $uiKit 'function UIKit.appWindow' "UIKit exposes one shared app window frame"
+Assert-Contains $desktopController 'UIKit.appWindow(currentShell.root' "desktop apps use the shared UIKit window frame"
+Assert-Contains $uiKit 'Position = if compact then UDim2.new(0.015, 0, 0.1, 0)' "compact app windows leave room for the mobile taskbar"
+Assert-Contains $uiKit 'Size = UDim2.fromOffset(44, 44)' "shared window close control meets the touch target"
+Assert-Contains $uiKit 'minSize.MinSize = Vector2.new(280, 220)' "app windows preserve a usable minimum size"
+Assert-Contains $settingsApp 'Size = UDim2.new(1, 0, 1, -104)' "settings form scrolls above its fixed footer on small screens"
+foreach ($appSource in @($browserApp, $cmdApp, $settingsApp, $terminalApp, $netBoxApp)) {
+	Assert-Contains $appSource 'UIKit.' "each desktop app uses shared UIKit controls"
+}
 if ($rollNumberLogin.Contains("TextBox")) {
 	throw "FAIL: roll-number login must not provide free-text input."
 }
