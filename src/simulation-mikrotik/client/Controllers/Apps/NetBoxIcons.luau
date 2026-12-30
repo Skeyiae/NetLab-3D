@@ -16,7 +16,8 @@ function NetBoxIcons.draw(parent: Instance, kind: string, size: number): GuiObje
 	if image then
 		local icon = Instance.new("ImageLabel")
 		icon.Name = "Glyph_" .. kind
-		icon.BackgroundTransparency = 1
+		icon.BackgroundColor3 = Theme.Text
+		icon.BackgroundTransparency = 0
 		icon.BorderSizePixel = 0
 		icon.Image = image
 		icon.ScaleType = Enum.ScaleType.Fit

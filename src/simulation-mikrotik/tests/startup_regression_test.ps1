@@ -140,6 +140,8 @@ Assert-Contains $netBoxApp 'ScrollingDirection = Enum.ScrollingDirection.X' "com
 Assert-Contains $netBoxApp 'Size = if compact then UDim2.fromOffset(132, 48)' "compact menu entries keep touch-sized controls"
 Assert-Contains $netBoxPages 'NetBoxTerminal.render(container)' "NetBox workspace routes to the RouterOS terminal view"
 Assert-Contains $netBoxIcons 'local image = IMAGE_BY_KIND[kind]' "NetBox menu entries resolve the correct inventory icon"
+Assert-Contains $netBoxIcons 'BackgroundColor3 = Theme.Text' "dark inventory icon artwork stays visible on the NetBox sidebar"
+Assert-Contains $netBoxIcons 'BackgroundTransparency = 0' "inventory icons use an opaque contrast backing"
 Assert-Contains $iconAssets 'NewTerminal = "rbxassetid://104416969403548"' "NetBox Terminal uses the owner-uploaded terminal icon"
 Assert-Contains $iconAssets 'IP = "rbxassetid://81305734895947"' "NetBox IP menus use the owner-uploaded IP icon"
 Assert-Contains $netBoxIcons 'terminal = NetBoxIconAssets.NewTerminal' "NetBox maps the terminal icon to its existing Terminal menu"
