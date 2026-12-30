@@ -40,6 +40,32 @@ function Assert-Ordered([string] $source, [string] $first, [string] $second, [st
 	Write-Host "PASS: $description"
 }
 
+function Get-ThemeColor([string] $source, [string] $name) {
+	$pattern = [regex]::Escape($name) + '\s*=\s*Color3\.fromRGB\((\d+),\s*(\d+),\s*(\d+)\)'
+	$match = [regex]::Match($source, $pattern)
+	if (-not $match.Success) {
+		throw "FAIL: Theme color $name must use explicit RGB values."
+	}
+	return @([int] $match.Groups[1].Value, [int] $match.Groups[2].Value, [int] $match.Groups[3].Value)
+}
+
+function Get-RelativeLuminance([int[]] $rgb) {
+	$channels = @($rgb | ForEach-Object {
+		$channel = $_ / 255.0
+		if ($channel -le 0.04045) { $channel / 12.92 }
+		else { [Math]::Pow(($channel + 0.055) / 1.055, 2.4) }
+	})
+	return 0.2126 * $channels[0] + 0.7152 * $channels[1] + 0.0722 * $channels[2]
+}
+
+function Get-ContrastRatio([int[]] $first, [int[]] $second) {
+	$firstLuminance = Get-RelativeLuminance -rgb $first
+	$secondLuminance = Get-RelativeLuminance -rgb $second
+	$lighter = [Math]::Max($firstLuminance, $secondLuminance)
+	$darker = [Math]::Min($firstLuminance, $secondLuminance)
+	return ($lighter + 0.05) / ($darker + 0.05)
+}
+
 $sourceRoot = Join-Path $repoRoot "src\simulation-mikrotik"
 $luauFiles = Get-ChildItem $sourceRoot -Recurse -File -Filter "*.luau"
 foreach ($file in $luauFiles) {
@@ -62,6 +88,7 @@ $seatController = Read-LuauSource "src\simulation-mikrotik\client\Controllers\Se
 $desktopController = Read-LuauSource "src\simulation-mikrotik\client\Controllers\DesktopController.luau"
 $desktopShell = Read-LuauSource "src\simulation-mikrotik\client\Controllers\DesktopShell.luau"
 $uiKit = Read-LuauSource "src\simulation-mikrotik\client\UI\UIKit.luau"
+$theme = Read-LuauSource "src\simulation-mikrotik\client\UI\Theme.luau"
 $iconAssets = Read-LuauSource "src\simulation-mikrotik\client\UI\NetBoxIconAssets.luau"
 $browserApp = Read-LuauSource "src\simulation-mikrotik\client\Controllers\Apps\BrowserApp.luau"
 $cmdApp = Read-LuauSource "src\simulation-mikrotik\client\Controllers\Apps\CmdApp.luau"
@@ -75,6 +102,20 @@ $netBoxTerminal = Read-LuauSource "src\simulation-mikrotik\client\Controllers\Ap
 $netBoxUi = Read-LuauSource "src\simulation-mikrotik\client\Controllers\Apps\NetBoxUi.luau"
 $rollNumberLogin = Read-LuauSource "src\simulation-mikrotik\client\Controllers\RollNumberLoginController.luau"
 $netBridge = Read-LuauSource "src\simulation-mikrotik\client\Net\NetBridge.luau"
+
+$themeText = Get-ThemeColor -source $theme -name "Text"
+$themePrimary = Get-ThemeColor -source $theme -name "Primary"
+$themeDanger = Get-ThemeColor -source $theme -name "Danger"
+foreach ($surface in @(@("Primary", $themePrimary), @("Danger", $themeDanger))) {
+	$surfaceName = $surface[0]
+	$surfaceColor = [int[]] $surface[1]
+	$contrast = Get-ContrastRatio -first $themeText -second $surfaceColor
+	if ($contrast -lt 4.5) {
+		throw "FAIL: Theme.Text on Theme.$surfaceName is only $([Math]::Round($contrast, 2)):1; expected at least 4.5:1."
+	}
+	$script:passed++
+	Write-Host ("PASS: Theme.Text on Theme.{0} meets 4.5:1 contrast ({1:N2}:1)" -f $surfaceName, $contrast)
+}
 
 Assert-StartsWith $server "--!strict" "server entrypoint is valid UTF-8 and starts with strict mode"
 Assert-StartsWith $client "--!strict" "client entrypoint is valid UTF-8 and starts with strict mode"
